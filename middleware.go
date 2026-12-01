@@ -1,19 +1,26 @@
 // File: "middleware.go"
+//go:build go1.27
 
 package xlog
 
 import (
 	"context"
 	"log/slog" // go>=1.21
-	// FIXME: "golang.org/x/exp/slog" // экспериментальный пакет для go=1.20 только
+	"strings"
 )
+
+// DefaultPasswdKeys - ключи атрибутов (в нижнем регистре), значения которых
+// скрываются middleware NewMiddlewareNoPasswd, если список ключей не задан.
+var DefaultPasswdKeys = []string{
+	"password", "passwd", "pwd", "secret", "token",
+}
 
 // HandlerFunc - это тип основной функции Handle() интерфейса slog.Handler
 // для упаковки и отправки записи журнала в заданный канал/файл
 type HandleFunc func(context.Context, slog.Record) error
 
 // Middleware - описывает тип функции для построения
-// обёрток для slog.Handler'в (т.н. middleware)
+// обёрток для slog.Handler'ов (т.н. middleware)
 type Middleware func(next HandleFunc) HandleFunc
 
 // MiddlewareFunc - описывает метод обёртку для построения Middleware
@@ -28,6 +35,11 @@ type MiddlewareFunc func(
 type MiddlewareHandler struct {
 	handler slog.Handler
 	mws     []Middleware
+
+	// handle - собранная один раз цепочка middleware над handler.Handle.
+	// Собирается в конструкторе (и при WithAttrs/WithGroup), чтобы не
+	// строить замыкания на каждую запись журнала.
+	handle HandleFunc
 }
 
 // Убедиться, что *MiddlewareHandler соответствует интерфейсу slog.Handler
@@ -47,7 +59,19 @@ func NewMiddleware(mwf MiddlewareFunc) Middleware {
 
 // Создать обертку MiddlewareHandler'а с заданными middleware(s)
 func NewMiddlewareHandler(handler slog.Handler, mws ...Middleware) *MiddlewareHandler {
-	return &MiddlewareHandler{handler: handler, mws: mws}
+	h := &MiddlewareHandler{handler: handler, mws: mws}
+	h.build()
+	return h
+}
+
+// build собирает цепочку middleware в порядке добавления:
+// первый в списке выполняется первым.
+func (h *MiddlewareHandler) build() {
+	handle := h.handler.Handle
+	for i := len(h.mws) - 1; i >= 0; i-- {
+		handle = h.mws[i](handle)
+	}
+	h.handle = handle
 }
 
 // Enabled() требуется для интерфейса slog.Handler
@@ -57,16 +81,7 @@ func (h *MiddlewareHandler) Enabled(ctx context.Context, level slog.Level) bool 
 
 // Handle() требуется для интерфейса slog.Handler
 func (h *MiddlewareHandler) Handle(ctx context.Context, r slog.Record) error {
-	if len(h.mws) == 0 { // нет middleware (???)
-		return h.handler.Handle(ctx, r)
-	}
-
-	// Использовать цепочку middleware
-	handle := h.mws[len(h.mws)-1](h.handler.Handle)
-	for i := len(h.mws) - 2; i >= 0; i-- {
-		handle = h.mws[i](handle)
-	}
-	return handle(ctx, r)
+	return h.handle(ctx, r)
 }
 
 // WithAttrs() требуется для интерфейса slog.Handler
@@ -93,7 +108,9 @@ func NewMiddlewareMulti(log *Logger) Middleware {
 	handler := log.Logger.Handler()
 	mwf := func(ctx context.Context, r slog.Record, next HandleFunc) error {
 		if handler.Enabled(ctx, r.Level) {
-			handler.Handle(ctx, r) // вызвать дополнительный хендлер
+			// Дополнительный хендлер не должен влиять на основной:
+			// его ошибка только фиксируется как принятая.
+			_ = handler.Handle(ctx, r)
 		}
 		return next(ctx, r)
 	}
@@ -114,16 +131,20 @@ func NewMiddlewareWithFields(fields FieldsProvider) Middleware {
 		// Создать новую запись
 		rNew := slog.NewRecord(r.Time, r.Level, r.Message, r.PC)
 
-		// Создать новый список трибутов (в начале дополнительные поля)
-		attrs := fields.Fields().Attrs()
+		// Создать новый список атрибутов (в начале дополнительные поля)
+		var attrs []slog.Attr
+		if fs := fields.Fields(); fs != nil {
+			attrs = fs.Attrs()
+		}
 
 		// Получить список атрибутов из старой записи
-		r.Attrs(func(attr slog.Attr) bool {
-			attrs = append(attrs, attr)
-			return true
-		})
+		r.Attrs(
+			func(attr slog.Attr) bool {
+				attrs = append(attrs, attr)
+				return true
+			})
 
-		// Скопировтаь атрибуты в новую запись
+		// Скопировать атрибуты в новую запись
 		for _, attr := range attrs {
 			rNew.AddAttrs(attr)
 		}
@@ -142,51 +163,77 @@ func NewMiddlewareForError(logErr *Logger) Middleware {
 	}
 	mwf := func(ctx context.Context, r slog.Record, handle HandleFunc) error {
 		hasError := false
-		r.Attrs(func(attr slog.Attr) bool {
-			if attr.Key == ErrKey { // attr.Key == "err"
-				if err, ok := attr.Value.Any().(error); err != nil && ok {
-					hasError = true
-					return false
+		r.Attrs(
+			func(attr slog.Attr) bool {
+				if attr.Key == ErrKey { // attr.Key == "err"
+					if err, ok := attr.Value.Any().(error); err != nil && ok {
+						hasError = true
+						return false
+					}
 				}
-			}
-			return true
-		})
+				return true
+			})
 		if hasError {
+
 			// Создать новую запись для logErr "с пометкой"
 			rNew := slog.NewRecord(r.Time, r.Level, "ERROR: "+r.Message, r.PC)
 
-			// Скопировтаь атрибуты в новую запись
-			r.Attrs(func(attr slog.Attr) bool {
-				rNew.AddAttrs(attr)
-				return true
-			})
+			// Скопировать атрибуты в новую запись
+			r.Attrs(
+				func(attr slog.Attr) bool {
+					rNew.AddAttrs(attr)
+					return true
+				})
 
-			// Отправить запись в специальный журнал logErr
-			logErr.Logger.Handler().Handle(ctx, rNew)
+			// Отправить запись в специальный журнал logErr;
+			// ошибка дополнительного журнала не блокирует основной.
+			_ = logErr.Logger.Handler().Handle(ctx, rNew)
 		}
 		return handle(ctx, r)
 	}
 	return NewMiddleware(mwf)
 }
 
-// Пример middleware, который заменяет значения атрибутов
-// passwd, password на ********.
-// Данная функция приведена скорее для примера использования Middleware,
-// чем для практического применения.
-func NewMiddlewareNoPasswd() Middleware {
+// NewMiddlewareNoPasswd - middleware, который заменяет значения атрибутов
+// с "секретными" ключами на "********" (SPEC B2).
+//
+//	passwdKeys - ключи атрибутов (регистр не важен); если список не задан,
+//	             используются DefaultPasswdKeys (password, passwd, pwd,
+//	             secret, token).
+//
+// Скрываются значения строкового и целочисленного типов; остальные типы
+// (например, структуры) не изменяются, чтобы не терять структуру записи.
+//
+//	passwdKeys - набор имен атрибутов, для которых нужно скрыть значения в журнале
+//
+// Пример:
+//
+//	mw := NewMiddlewareNoPasswd("password", "secret", "pin")
+func NewMiddlewareNoPasswd(passwdKeys ...string) Middleware {
+	if len(passwdKeys) == 0 { // ключи по умолчанию
+		passwdKeys = DefaultPasswdKeys
+	}
+
+	keys := make(map[string]struct{}, len(passwdKeys))
+	for _, key := range passwdKeys {
+		keys[strings.ToLower(strings.TrimSpace(key))] = struct{}{}
+	}
+
 	mwf := func(ctx context.Context, r slog.Record, handle HandleFunc) error {
+
 		// Создать новую запись
 		rNew := slog.NewRecord(r.Time, r.Level, r.Message, r.PC)
 
-		// Скопировтаь атрибуты в новую запись с подменой passwd и password
-		r.Attrs(func(attr slog.Attr) bool {
-			if (attr.Key == "passwd" || attr.Key == "password") &&
-				(attr.Value.Kind() == slog.KindString || attr.Value.Kind() == slog.KindInt64) {
-				attr.Value = slog.StringValue("********")
-			}
-			rNew.AddAttrs(attr)
-			return true
-		})
+		// Скопировать атрибуты в новую запись с подменой значений секретов
+		r.Attrs(
+			func(attr slog.Attr) bool {
+				if _, ok := keys[strings.ToLower(attr.Key)]; ok &&
+					(attr.Value.Kind() == slog.KindString || attr.Value.Kind() == slog.KindInt64) {
+					attr.Value = slog.StringValue("********")
+				}
+				rNew.AddAttrs(attr)
+				return true
+			})
 		return handle(ctx, rNew)
 	}
 	return NewMiddleware(mwf)

@@ -1,0 +1,14 @@
+Находка 0002: time-off игнорируется при заданном time-format
+Файл: handler.go, NewHandler() (ветка TintHandler)
+Severity: Medium. Статус: исправлено 2026.12.01.
+
+Проявление: Config{TimeOff: true, TimeFormat: "RFC3339Micro"} печатал
+метку времени; отключение не работало. Env "лечил" это, затирая
+TimeFormat при LOG_TIME=off (побочный эффект: терялась настройка).
+
+Первопричина: ветка TimeFormat != "" принудительно ставила
+cfg.TimeOff = false.
+
+Исправление: TimeOff имеет приоритет (switch); Env больше не затирает
+TimeFormat. Тесты: Test_NewHandler_TimeOffWinsOverTimeFormat,
+Test_NewHandler_TimeFormatApplied, Test_Env_TimeOffKeepsTimeFormat.

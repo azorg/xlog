@@ -1,4 +1,5 @@
 // File: "xlog_test.go"
+//go:build go1.27
 
 package xlog
 
@@ -11,27 +12,28 @@ import (
 	"net"
 	"testing"
 	"time"
-	// FIXME: "golang.org/x/exp/slog" // экспериментальный пакет для go=1.20 только
 )
 
 // Все уровни логирования
 var lvls = []string{
+	"all",
 	"flood", "trace", "debug", "info", "notice", "warn", "error",
-	"crit", "alert", "emerg", "fatal", "panic", "silent",
+	"crit", "alert", "emerg", "fatal", "panic",
+	"silent",
 }
 
-// Создать набор опций (*xlog.Opt)
-var opt = NewOpt("log-")
+// Создать набор опций (*xlog.Flags)
+var logFlags = NewFlags("log-")
 
 // Тестирование рефлексии
 func TestReflect(t *testing.T) {
-	conf := Conf{
+	cfg := Config{
 		Level: "info",
 	}
-	//Setup(conf)
+	//Setup(cfg)
 
-	fmt.Println(Sprint(conf))
-	fmt.Println(Sprint(&conf))
+	fmt.Println(Sprint(cfg))
+	fmt.Println(Sprint(&cfg))
 
 	sl := []string{"AAA", "BBB"}
 
@@ -45,12 +47,12 @@ func TestReflect(t *testing.T) {
 
 // Тестирование логгера по умолчанию
 func TestDefault(t *testing.T) {
-	SetLvl("trace")
+	SetLevel(slog.Level(ParseLevelOr("trace", 0)))
 
 	slog.Debug("slog.Debug() by default")
 	slog.Info("slog.Info() by default")
 
-	Debug("Debug() by default", "level", GetLvl())
+	Debug("Debug() by default", "level", Level(GetLevel()))
 	Info("Info() by default")
 
 	Alert("Alert() by default")
@@ -63,26 +65,27 @@ func TestDefault(t *testing.T) {
 
 // Самое простое применение
 func TestSimple(t *testing.T) {
+
 	// Заполнить структуру конфигурации
-	conf := Conf{
+	cfg := Config{
 		Level: "info",
 	}
 
 	// Обогатить структуру конфигурации переменными окружения
-	Env(&conf)
+	Env(&cfg)
 
-	// Обогадить conf опциями командной строки
-	opt.UpdateConf(&conf)
+	// Обогатить conf опциями командной строки
+	logFlags.UpdateConfig(&cfg)
 
-	// Настроить все глобальные логеры однотипно
-	Setup(conf)
+	// Настроить все глобальные логгеры однотипно
+	Setup(cfg)
 
 	// Обновить уровень логирования глобального логгера
 	SetLevel(slog.LevelDebug)
 
-	// Использовать глобальные логггеры log/slog
+	// Использовать глобальные логгеры log/slog
 	slog.Debug("debug message", "value", 42)
-	slog.Info("simple slog", "logLevel", GetLvl())
+	slog.Info("simple slog", "logLevel", Level(GetLevel()))
 	slog.Error("error", "err", errors.New("some error"))
 	log.Print("legacy logger")
 }
@@ -91,11 +94,12 @@ func TestSimple(t *testing.T) {
 func TestLevels(t *testing.T) {
 	fmt.Println("Color level labels:")
 	for _, lvl := range lvls {
-		level := LevelFromString(lvl)
-		fmt.Printf(" %3d: %s:%s (slog=%s)\n",
+		level, _ := ParseLevel(lvl)
+		fmt.Printf(
+			" %3d: %s:%s (slog=%s)\n",
 			int(level),
-			LevelToLabel(level),
-			LevelToColorLabel(level),
+			Level(level).String(),
+			TintLevel(level).String(),
 			level.String())
 	}
 }
@@ -103,12 +107,13 @@ func TestLevels(t *testing.T) {
 // Проверить вывод Logger'а по умолчанию,
 // но с обработкой переменных окружения
 func TestFullDefaultEnv(t *testing.T) {
+
 	// Структура конфигурации по умолчанию
-	conf := Conf{Level: "flood"}
+	cfg := Config{Level: "all"}
 
 	//conf.Prefix = "PREFIX"
-	conf.AddKey = "app"
-	conf.AddValue = struct {
+	cfg.AddKey = "app"
+	cfg.AddValue = struct {
 		Name    string
 		Version string
 	}{
@@ -117,45 +122,52 @@ func TestFullDefaultEnv(t *testing.T) {
 	}
 
 	// Обогатить структуру конфигурации переменными окружения
-	Env(&conf)
+	Env(&cfg)
 
-	// Обогадить conf опциями командной строки
-	opt.UpdateConf(&conf)
+	// Обогатить conf опциями командной строки
+	logFlags.UpdateConfig(&cfg)
 
-	// Настроить все глобальные логеры однотипно
-	Setup(conf)
+	// Настроить все глобальные логгеры однотипно
+	Setup(cfg)
 
 	slog.Info("slog.Info() - default logger", "someInt", 42)
-	level := LevelFromString(conf.Level)
-	WithGroup("conf").Notice("log level from Conf structure", "level", LevelToString(level))
-	slog.Info("full logger configuration", "conf", conf)
+	level := Level(ParseLevelOr(cfg.Level, 0))
+	WithGroup("conf").Notice("log level from Conf structure", "level", level)
+	slog.Info("full logger configuration", "cfg", cfg)
 	slog.Info("error message", "err1", errors.New("some error"))
 
 	for _, lvl := range lvls {
-		level := LevelFromString(lvl)
-		Log(context.Background(), level, "default logger", "level", LevelToString(level))
+		level, _ := ParseLevel(lvl)
+		Log(context.Background(), slog.Level(level), "default logger", "level", Level(level))
 	}
 
 	log.Print("log.Print()")
 }
 
-// Проверка еще...
+// Проверка ещё...
 func TestYetAnother(t *testing.T) {
+
 	// Структура конфигурации по умолчанию
-	conf := Conf{Level: "trace"}
+	cfg := Config{Level: "trace"}
 
 	// Обогатить структуру конфигурации переменными окружения
-	Env(&conf)
+	Env(&cfg)
 
 	// Обгадить conf опциями командной строки
-	opt.UpdateConf(&conf)
+	logFlags.UpdateConfig(&cfg)
 
 	// Создать X-Logger (*xlog.Logger)
-	logger := New(conf)
+	logger := New(cfg)
 	slogger := logger.Logger
 
-	logger.Notice("Привет, Logger",
-		"version", "1.0.0", "logLevel", logger.GetLvl())
+	// Проверка встраивания +2026.04.28
+	logger.Log(
+		context.Background(), LevelTrace,
+		"custom logger", "cnt", 12345678)
+
+	logger.Notice(
+		"Hello, Logger",
+		"version", "1.0.0", "logLevel", Level(logger.GetLevel()))
 	mylog := slogger.With("app", "helloworld")
 	mylog.Info("application started")
 
@@ -172,31 +184,32 @@ func TestYetAnother(t *testing.T) {
 func TestRotate(t *testing.T) {
 	fmt.Println(">>> Test Rotate")
 
-	conf := Conf{} // create default config
-	conf.Pipe = "stdout"
-	conf.Level = "flood" // set logger level
-	conf.Format = "tint" // select tinted logger
-	conf.Src = true      // add source file:line to log
-	conf.SrcPkg = false  // add package name
-	conf.SrcFunc = true  // add function mame to log
-	conf.SrcExt = true   // don't remove ".go" extension
-	conf.ColorOff = true // color OFF
-	//conf.Time = true
-	conf.TimeFormat = "dateTimeMilli" // add custom timestamp
+	cfg := Config{} // create default config
+	cfg.Pipe = "stdout"
+	cfg.Level = "flood" // set logger level
+	cfg.Format = "tint" // select tinted logger
+	cfg.Src = true      // add source file:line to log
+	cfg.SrcPkg = false  // add package name
+	cfg.SrcFunc = true  // add function mame to log
+	cfg.SrcExt = true   // don't remove ".go" extension
+	cfg.ColorOff = true // color OFF
 
-	conf.File = "logs/test.log" // log file
-	//conf.FileMode = "0600"
+	//cfg.Time = true
+	cfg.TimeFormat = "dateTimeMilli" // add custom timestamp
 
-	conf.Rotate.Enable = true
-	conf.Rotate.MaxBackups = 3
+	cfg.File = "logs/test.log" // log file
+	//cfg.FileMode = "0600"
+
+	cfg.Rotate.Enable = true
+	cfg.Rotate.MaxBackups = 3
 
 	// Обогатить структуру конфигурации переменными окружения
-	Env(&conf, "LOG_")
+	Env(&cfg, "LOG_")
 
 	// Обогатить conf опциями командной строки
-	opt.UpdateConf(&conf)
+	logFlags.UpdateConfig(&cfg)
 
-	log := New(conf) // create xlog with TintHandler
+	log := New(cfg) // create xlog with TintHandler
 	//x.SetDefault() // set default xlog
 
 	log.Info("hello 1")
@@ -248,17 +261,18 @@ type LogContext struct {
 
 // Пример журнала по черновику А.Мате
 func TestMate(t *testing.T) {
+
 	// Структура конфигурации по умолчанию
-	conf := Conf{Level: "trace"}
+	cfg := Config{Level: "trace"}
 
 	// Обогатить структуру конфигурации переменными окружения
-	Env(&conf)
+	Env(&cfg)
 
 	// Обогатить conf опциями командной строки
-	opt.UpdateConf(&conf)
+	logFlags.UpdateConfig(&cfg)
 
 	// Создать Logger (*xlog.Logger)
-	log := New(conf)
+	log := New(cfg)
 	log = log.With("system", logSystem)
 
 	someJSON := SomeJSON{
@@ -280,12 +294,14 @@ func TestMate(t *testing.T) {
 		CorrelationId: "87654321",
 	}
 
-	log.Notice("login user",
+	log.Notice(
+		"login user",
 		"event", evt,
 		"context", ctx)
 
-	log.Emerg("emergency", "level", slog.Level(100),
-		"someJSON", &someJSON, "conf", &conf)
+	log.Emerg(
+		"emergency", "level", slog.Level(100),
+		"someJSON", &someJSON, "cfg", &cfg)
 
 	m := map[string]int{
 		"a": 1,
@@ -308,16 +324,16 @@ func TestMate(t *testing.T) {
 func TestGroup(t *testing.T) {
 
 	// Структура конфигурации по умолчанию
-	conf := Conf{Level: "trace"}
+	cfg := Config{Level: "trace"}
 
 	// Обогатить структуру конфигурации переменными окружения
-	Env(&conf)
+	Env(&cfg)
 
 	// Обогатить conf опциями командной строки
-	opt.UpdateConf(&conf)
+	logFlags.UpdateConfig(&cfg)
 
 	// Создать Logger (*xlog.Logger)
-	log := New(conf)
+	log := New(cfg)
 
 	log.Info("root", "pi", 3.14)
 
@@ -337,24 +353,28 @@ func TestMiddleware(t *testing.T) {
 	}
 
 	// Создать логгер для ошибок с выводом "os.Stderr"
-	conf := Conf{Pipe: "stderr", Level: "debug", Format: "tint", ColorOff: false,
+	cfg := Config{
+		Pipe: "stderr", Level: "debug", Format: "tint", ColorOff: false,
 		Src: false, SrcPkg: false, SrcFunc: true, SrcFields: &srcFields,
 		GoId: true, IdOn: false, SumOn: true, SumAlone: true,
 		AddKey: "errorLog", AddValue: true}
-	//Env(&conf)            // обогатить структуру конфигурации переменными окружения
-	//opt.UpdateConf(&conf) // обогатить conf опциями командной строки
-	logErr := New(conf).With("logErr", true)
+
+	//Env(&cfg)                   // обогатить структуру конфигурации переменными окружения
+	//logFlags.UpdateConfig(&cfg) // обогатить conf опциями командной строки
+	logErr := New(cfg).With("logErr", true)
 	logErr.Info("logErr.Info", "anyValue", 3.1415926)
 
 	// Создать "основной" логгер с middleware
-	conf = Conf{Pipe: "", Level: "trace", Format: "slog",
+	cfg = Config{
+		Pipe: "", Level: "trace", Format: "slog",
 		Src: false, SrcPkg: true, SrcFunc: true, SrcFields: &srcFields,
 		GoId: false, IdOn: false, SumOn: true, SumAlone: true,
 		AddKey: "addKey", AddValue: "addValue"}
-	Env(&conf)            // обогатить структуру конфигурации переменными окружения
-	opt.UpdateConf(&conf) // обогатить conf опциями командной строки
-	log := New(conf, NewMiddlewareForError(logErr))
-	log = log.WithMiddleware(NewMiddlewareNoPasswd())
+
+	Env(&cfg)                   // обогатить структуру конфигурации переменными окружения
+	logFlags.UpdateConfig(&cfg) // обогатить conf опциями командной строки
+	log := New(cfg, NewMiddlewareForError(logErr))
+	log = log.WithMiddleware(NewMiddlewareNoPasswd("passwd", "token"))
 	log = log.With("pin", 1234)
 
 	srcFields["srcField"] = "extra source"
@@ -365,13 +385,15 @@ func TestMiddleware(t *testing.T) {
 
 // Проверка Fields
 func TestFields(t *testing.T) {
-	// Настролить логгер(ы)
-	conf := Conf{Level: "debug"}
-	Env(&conf)            // обогатить структуру конфигурации переменными окружения
-	opt.UpdateConf(&conf) // обогатить conf опциями командной строки
-	Setup(conf)
 
-	Slog().LogAttrs(context.Background(),
+	// Настроить логгер(ы)
+	cfg := Config{Level: "debug"}
+	Env(&cfg)                   // обогатить структуру конфигурации переменными окружения
+	logFlags.UpdateConfig(&cfg) // обогатить conf опциями командной строки
+	Setup(cfg)
+
+	Slog().LogAttrs(
+		context.Background(),
 		slog.LevelInfo, "hello fields (Attrs)",
 		Fields{
 			"app": "test",
@@ -389,10 +411,11 @@ func TestFields(t *testing.T) {
 				"size": 16384,
 			}.Args()...))
 
-	log := WithAttrs(Fields{
-		"application": "testApplication",
-		"version":     "1.2.3",
-	}.Attrs())
+	log := WithAttrs(
+		Fields{
+			"application": "testApplication",
+			"version":     "1.2.3",
+		}.Attrs())
 
 	log.Notice("notice with fields (Args)", "someFlag", true)
 
@@ -405,24 +428,26 @@ func TestFields(t *testing.T) {
 			"pi":         3.1415926,
 		}.Args()...)
 
-	logXY := WithFields(Fields{
-		"x": 1,
-		"y": 2,
-	})
+	logXY := WithFields(
+		Fields{
+			"x": 1,
+			"y": 2,
+		})
 
 	logXY.Debug("vector", "z", 3)
 }
 
 // Проверка WithFields
 func TestWithFields(t *testing.T) {
-	// Настролить логгер(ы)
-	conf := Conf{
+
+	// Настроить логгер(ы)
+	cfg := Config{
 		Level: "debug",
 		Src:   true, SrcFields: &Fields{"src": true},
 	}
-	Env(&conf)            // обогатить структуру конфигурации переменными окружения
-	opt.UpdateConf(&conf) // обогатить conf опциями командной строки
-	Setup(conf)
+	Env(&cfg)                   // обогатить структуру конфигурации переменными окружения
+	logFlags.UpdateConfig(&cfg) // обогатить conf опциями командной строки
+	Setup(cfg)
 
 	fields := Fields{"eee": 321}
 	fields["app"] = "app"
@@ -443,18 +468,19 @@ func TestWithFields(t *testing.T) {
 
 // Проверка Fields #2
 func TestFields2(t *testing.T) {
-	// Настролить логгер
+
+	// Настроить логгер
 	srcFields := Fields{"src": false}
 
-	conf := Conf{
+	cfg := Config{
 		Level: "debug",
 		Src:   true, SrcFields: &srcFields,
 	}
 
-	Env(&conf)            // обогатить структуру конфигурации переменными окружения
-	opt.UpdateConf(&conf) // обогатить conf опциями командной строки
+	Env(&cfg)                   // обогатить структуру конфигурации переменными окружения
+	logFlags.UpdateConfig(&cfg) // обогатить conf опциями командной строки
 
-	log := New(conf)
+	log := New(cfg)
 
 	log.Info("hello #1 (src must false)")
 
@@ -477,7 +503,7 @@ func TestFields2(t *testing.T) {
 func TestMultiHandler(t *testing.T) {
 
 	// Настройки журнала для вывода в JSON файл с ротацией
-	conf := Conf{
+	cfg := Config{
 		Level:     "debug",
 		File:      "logs/file.log",
 		FileMode:  "0600",
@@ -495,7 +521,7 @@ func TestMultiHandler(t *testing.T) {
 			"id":   "itcagent", // идентификатор сервиса
 			"host": "arm1.dev.corp.com",
 		},
-		Rotate: RotateConf{
+		Rotate: RotateConfig{
 			Enable:     true,
 			MaxSize:    5,     // MB
 			MaxAge:     7,     // days
@@ -506,10 +532,10 @@ func TestMultiHandler(t *testing.T) {
 	}
 
 	// Создать логгер (хендлер) для вывода в файл
-	log := New(conf)
+	log := New(cfg)
 
 	// Настройки "человеческого" журнала для вывода на stdout
-	conf = Conf{
+	cfg = Config{
 		Level:      "trace",
 		Pipe:       "stdout",
 		Format:     "tint", // tinted handler
@@ -525,7 +551,7 @@ func TestMultiHandler(t *testing.T) {
 	}
 
 	// Создать "Multi Handler" логгер (stdout/text + file/JSON)
-	log = New(conf, NewMiddlewareMulti(log))
+	log = New(cfg, NewMiddlewareMulti(log))
 
 	log.Debug("Hello, Multi Handler!", "cnt", 1) // попадет в JSON файл и на stdout
 	log.Trace("Hello, Multi Handler!", "cnt", 2) // попадет только на stdout
@@ -536,7 +562,7 @@ func TestMultiHandler(t *testing.T) {
 func TestRateLimit(t *testing.T) {
 
 	// Настройки журнала
-	conf := Conf{
+	cfg := Config{
 		Level:     "debug",
 		Pipe:      "stderr",
 		Format:    "tint",
@@ -553,13 +579,13 @@ func TestRateLimit(t *testing.T) {
 		SrcFields: &Fields{
 			"id": "rl-tst", // идентификатор сервиса
 		},
-		RateLimit: RateLimitConf{
+		RateLimit: RateLimitConfig{
 			Disable:       false,
 			MaxNum:        10,
 			IntervalMs:    1000,
 			FlushPeriodMs: 2000,
 		},
-		Rotate: RotateConf{
+		Rotate: RotateConfig{
 			Enable:     false,
 			MaxSize:    5,     // MB
 			MaxAge:     7,     // days
@@ -570,7 +596,7 @@ func TestRateLimit(t *testing.T) {
 	}
 
 	// Создать логгер (хендлер) для вывода в файл
-	log := New(conf)
+	log := New(cfg)
 
 	log.Notice("test rate limiter start")
 
@@ -589,7 +615,7 @@ func TestRateLimit(t *testing.T) {
 
 func TestToString(t *testing.T) {
 	fmt.Println("\n>>> Test convert net.TCPAddr to string")
-	conf := Conf{
+	cfg := Config{
 		Level:     "debug",
 		Pipe:      "stderr",
 		Format:    "tint",
@@ -604,14 +630,16 @@ func TestToString(t *testing.T) {
 		SrcPkg:    false,
 		SrcFunc:   false,
 	}
-	Env(&conf)
-	log := New(conf)
+
+	Env(&cfg)
+	log := New(cfg)
 
 	addr := &net.TCPAddr{
 		IP:   net.ParseIP("192.168.1.2"),
 		Port: 8443,
 		Zone: "eth1",
 	}
+
 	log.Info("parse TCPAddr", "addr", addr)
 }
 

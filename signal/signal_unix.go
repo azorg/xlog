@@ -27,6 +27,7 @@ func init() {
 		syscall.SIGINT,  // Ctrl-C
 		syscall.SIGTSTP, // Ctrl-Z
 		syscall.SIGQUIT, // Ctrl-\
+
 		//os.Interrupt, // syscall.SIGINT (Ctrl-C)
 		syscall.SIGTERM,
 		syscall.SIGHUP,

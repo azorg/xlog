@@ -1,4 +1,7 @@
 #!/bin/bash
+# File: "test.sh"
+# Работает из любого каталога: переходим в каталог пакета.
+cd "$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)" || exit 1
 
 set -a
 source "xlog.env"

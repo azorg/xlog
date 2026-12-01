@@ -1,0 +1,28 @@
+xlog                                             ПОВЕРХНОСТЬ АТАКИ
+doc/ai/audit/0002.attack-surface.txt             Дата: 2026.12.01
+Автор: AI-ассистент (pi)                          Статус: действует
+
+    Вход                | Обработчик            | Последствия
+    --------------------+-----------------------+------------------------
+    env LOG_* (E1..E8)  | env.go, Env()         | подмена конфигурации,
+                        |                       | пустые значения (0001)
+    флаги -log-*        | flags.go, UpdateConfig| приоритет/паритет
+    Config.TimeFormat   | handler.go            | time-off игнорируется
+                        |                       | (0002)
+    Config.RateLimit    | ratelimit.go          | рост памяти (0004),
+                        |                       | расхождение умолчаний
+                        |                       | (0003)
+    значения атрибутов  | tint/logfmt/json      | подделка записей,
+    (произвольные)      |                       | ANSI, невалидный UTF-8
+                        |                       | (0007)
+    ключи атрибутов     | NoPasswd middleware   | утечка секретов
+                        |                       | (0005)
+    cfg.File / FileMode | writer.go, misc.go    | symlink, права,
+                        |                       | диагностика в stderr
+                        |                       | (0006), создание каталога
+    cfg.Format/Level    | handler.go, level.go  | паника на мусоре
+    прежний логгер      | SetDefault/SetDefaultLogs | nil (0008)
+    import signal       | signal_unix.go init   | подписка на сигналы,
+                        |                       | горутина, stderr (0009)
+    файл журнала        | xlogscan              | нет тестов (0010)
+    Rates/размеры       | config.go             | OOM/busy-loop

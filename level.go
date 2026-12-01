@@ -3,14 +3,10 @@
 package xlog
 
 import (
-	"context"
 	"fmt"
-	"log/slog" // go>=1.21
-	"runtime"
+	"log/slog"
 	"strconv"
 	"strings"
-	"time"
-	// FIXME: "golang.org/x/exp/slog" // экспериментальный пакет для go=1.20 только
 )
 
 // Уровни логирования
@@ -21,299 +17,203 @@ import (
 //	NOTICE, CRIT, ALERT, EMERG - уровни принятые в syslog
 //	FATAL - уровень прерывания выполнения (по аналогии с log.Fatal())
 //	PANIC - уровень паники
+//	ALL - самый минимальный фиктивный уровень логирования из возможных
 //	SILENT - фиктивный уровень для отключения журналирования вовсе
 const (
-	LevelFlood  = slog.Level(-12) // FLOOD  (-12)
-	LevelTrace  = slog.Level(-8)  // TRACE  (-8)
-	LevelDebug  = slog.LevelDebug // DEBUG  (-4)
-	LevelInfo   = slog.LevelInfo  // INFO   (0)
-	LevelNotice = slog.Level(2)   // NOTICE (2)
-	LevelWarn   = slog.LevelWarn  // WARN   (4)
-	LevelError  = slog.LevelError // ERROR  (8)
-	LevelCrit   = slog.Level(10)  // CRIT   (10)
-	LevelAlert  = slog.Level(12)  // ALERT  (12)
-	LevelEmerg  = slog.Level(14)  // EMERG  (14)
-	LevelFatal  = slog.Level(16)  // FATAL  (16)
-	LevelPanic  = slog.Level(18)  // PANIC  (18)
-	LevelSilent = slog.Level(20)  // SILENT (20)
+	LevelAll    = slog.Level(-20) // ALL    (-20) [включить все сообщения]
+	LevelFlood  = slog.Level(-12) // FLOOD  (-12) [избыточные отладочные сообщения]
+	LevelTrace  = slog.Level(-8)  // TRACE  (-8)  [подробная трассировка]
+	LevelDebug  = slog.LevelDebug // DEBUG  (-4)  [обычная отладка или опытная эксплуатация]
+	LevelInfo   = slog.LevelInfo  // INFO   (0)   [стандартный уровень логирования]
+	LevelNotice = slog.Level(2)   // NOTICE (2)   [особые сообщения]
+	LevelWarn   = slog.LevelWarn  // WARN   (4)   [предупреждения]
+	LevelError  = slog.LevelError // ERROR  (8)   [ошибки]
+	LevelCrit   = slog.Level(10)  // CRIT   (10)  [критические ошибки]
+	LevelAlert  = slog.Level(12)  // ALERT  (12)  [ошибка - требуется немедленное действие]
+	LevelEmerg  = slog.Level(14)  // EMERG  (14)  [ошибка - система неработоспособна]
+	LevelFatal  = slog.Level(16)  // FATAL  (16)  [ошибка + os.Exit(1)]
+	LevelPanic  = slog.Level(18)  // PANIC  (18)  [ошибка + panic()]
+	LevelSilent = slog.Level(20)  // SILENT (20)  [отключить все сообщения]
 )
 
-// Уровень логирования по умолчанию
-const DefaultLevel = slog.LevelInfo
+// Уровень логирования по умолчанию (INFO)
+const DefaultLevel = LevelInfo
 
-// Строковые идентификаторы уровней логирования
-// для представления в структуре конфигурации
+// Метки уровней логирования.
+// Используются для вывода уровня в журнал.
 const (
-	LvlFlood  = "flood"
-	LvlTrace  = "trace"
-	LvlDebug  = "debug"
-	LvlInfo   = "info"
-	LvlNotice = "notice"
-	LvlWarn   = "warn"
-	LvlError  = "error"
-	LvlCrit   = "crit"
-	LvlAlert  = "alert"
-	LvlEmerg  = "emerg"
-	LvlFatal  = "fatal"
-	LvlPanic  = "panic"
-	LvlSilent = "silent"
+	TagAll    = "ALL"
+	TagFlood  = "FLOOD"
+	TagTrace  = "TRACE"
+	TagDebug  = "DEBUG"
+	TagInfo   = "INFO"
+	TagNotice = "NOTICE"
+	TagWarn   = "WARN"
+	TagError  = "ERROR"
+	TagCrit   = "CRIT"
+	TagAlert  = "ALERT"
+	TagEmerg  = "EMERG"
+	TagFatal  = "FATAL"
+	TagPanic  = "PANIC"
+	TagSilent = "SILENT"
 )
 
-// Метки уровней логирования для вывода в журнал
-const (
-	labelFlood  = "FLOOD"
-	labelTrace  = "TRACE"
-	labelDebug  = "DEBUG"
-	labelInfo   = "INFO"
-	labelNotice = "NOTICE"
-	labelWarn   = "WARN"
-	labelError  = "ERROR"
-	labelCrit   = "CRIT"
-	labelAlert  = "ALERT"
-	labelEmerg  = "EMERG"
-	labelFatal  = "FATAL"
-	labelPanic  = "PANIC"
-	labelSilent = "SILENT"
-)
-
-// Таблица преобразования идентификаторов уровней
-var parseLvl = map[string]slog.Level{
-	LvlFlood:  LevelFlood,
-	LvlTrace:  LevelTrace,
-	LvlDebug:  LevelDebug,
-	LvlInfo:   LevelInfo,
-	LvlNotice: LevelNotice,
-	LvlWarn:   LevelWarn,
-	LvlError:  LevelError,
-	LvlCrit:   LevelCrit,
-	LvlAlert:  LevelAlert,
-	LvlEmerg:  LevelEmerg,
-	LvlFatal:  LevelFatal,
-	LvlPanic:  LevelPanic,
-	LvlSilent: LevelSilent,
+// parseLevel - это таблица преобразования идентификаторов уровней:
+// Метка -> Уровень. Используется в ParseLevel().
+var parseLevel = map[string]slog.Level{
+	strings.ToUpper(TagAll):    LevelAll,
+	strings.ToUpper(TagFlood):  LevelFlood,
+	strings.ToUpper(TagTrace):  LevelTrace,
+	strings.ToUpper(TagDebug):  LevelDebug,
+	strings.ToUpper(TagInfo):   LevelInfo,
+	strings.ToUpper(TagNotice): LevelNotice,
+	strings.ToUpper(TagWarn):   LevelWarn,
+	strings.ToUpper(TagError):  LevelError,
+	strings.ToUpper(TagCrit):   LevelCrit,
+	strings.ToUpper(TagAlert):  LevelAlert,
+	strings.ToUpper(TagEmerg):  LevelEmerg,
+	strings.ToUpper(TagFatal):  LevelFatal,
+	strings.ToUpper(TagPanic):  LevelPanic,
+	strings.ToUpper(TagSilent): LevelSilent,
 }
 
-// Обратная таблица преобразования идентификаторов уровней
-var parseLevel = map[slog.Level]string{
-	LevelFlood:  LvlFlood,
-	LevelTrace:  LvlTrace,
-	LevelDebug:  LvlDebug,
-	LevelInfo:   LvlInfo,
-	LevelNotice: LvlNotice,
-	LevelWarn:   LvlWarn,
-	LevelError:  LvlError,
-	LevelCrit:   LvlCrit,
-	LevelAlert:  LvlAlert,
-	LevelEmerg:  LvlEmerg,
-	LevelFatal:  LvlFatal,
-	LevelPanic:  LvlPanic,
-	LevelSilent: LvlSilent,
+// Level описывает уровень логирования.
+// Указатель на Level соответствует интерфейсу slog.Leveler.
+// Метод String предоставляет уровень в форме метки журнала.
+type Level slog.Level
+
+// Проверить, что *Level реализует slog.Leveler
+var _ slog.Leveler = (*Level)(nil)
+
+// Level возвращает slog.Level. Метод интерфейса slog.Leveler.
+func (l *Level) Level() slog.Level {
+	return slog.Level(*l)
 }
 
-// Обратная таблица преобразования метки уровня
-// (используется в т.ч. как пополняемая кеш таблица)
-var levelFromLabel = map[string]slog.Level{
-	labelFlood:  LevelFlood,
-	labelTrace:  LevelTrace,
-	labelDebug:  LevelDebug,
-	labelInfo:   LevelInfo,
-	labelNotice: LevelNotice,
-	labelWarn:   LevelWarn,
-	labelError:  LevelError,
-	labelCrit:   LevelCrit,
-	labelAlert:  LevelAlert,
-	labelEmerg:  LevelEmerg,
-	labelFatal:  LevelFatal,
-	labelPanic:  LevelPanic,
-	labelSilent: LevelSilent,
-}
-
-// LevelToLabel преобразует уровень логирования к строке/метке для
-// представления в журнале ("INFO", "ERROR" и др.) в стиле slog,
+// String преобразует уровень логирования к строке/метке для
+// представления в журнале ("INFO", "ERROR" и др.) в стиле slog
 // подобно одноименному методам String() типов slog.Level/slog.LevelVar.
 // Поддерживаются дополнительные уровни (TRACE, NOTICE, CRIT и др.).
-func LevelToLabel(level slog.Level) string {
-	str := func(base string, delta slog.Level) string {
-		if delta == 0 {
-			return base
+// Для неизвестных уровней может быть вывод вида DEBUG-2 или INFO+1.
+// Поведение копирует метод String для типа slog.Level, но добавляет
+// новые уровни.
+func (level Level) String() string {
+	l := slog.Level(level)
+
+	str := func(tag string, delta slog.Level) string {
+		switch {
+		case delta == 0:
+			return tag // TAG
+		case delta > 0:
+			return fmt.Sprintf("%s%+d", tag, delta) // TAG+n
+		default: // delta < 0
+			return fmt.Sprintf("%s%d", tag, delta) // TAG-n
 		}
-		return fmt.Sprintf("%s%+d", base, delta)
 	}
+
 	switch {
-	case level < LevelTrace:
-		return str(labelFlood, level-LevelFlood)
-	case level < LevelDebug:
-		return str(labelTrace, level-LevelTrace)
-	case level < LevelInfo:
-		return str(labelDebug, level-LevelDebug)
-	case level < LevelNotice:
-		return str(labelInfo, level-LevelInfo)
-	case level < LevelWarn:
-		return str(labelNotice, level-LevelNotice)
-	case level < LevelError:
-		return str(labelWarn, level-LevelWarn)
-	case level < LevelCrit:
-		return str(labelError, level-LevelError)
-	case level < LevelAlert:
-		return str(labelCrit, level-LevelCrit)
-	case level < LevelEmerg:
-		return str(labelAlert, level-LevelAlert)
-	case level < LevelFatal:
-		return str(labelEmerg, level-LevelEmerg)
-	case level < LevelPanic:
-		return str(labelFatal, level-LevelFatal)
-	case level < LevelSilent:
-		return str(labelPanic, level-LevelPanic)
-	default: // level >= LevelSilent
-		return str(labelSilent, level-LevelSilent)
+	case l <= LevelAll: // l <= LevelAll
+		return str(TagAll, l-LevelAll) // ALL[-n]
+
+	case l <= LevelFlood: // LevelAll < l <= LevelFlood
+		return str(TagFlood, l-LevelFlood) // FLOOD[-n]
+
+	case l <= LevelTrace: // LevelFlood < l <= LevelTrace
+		return str(TagTrace, l-LevelTrace) // TRACE[-n]
+
+	case l < LevelInfo: // LevelTrace < l < LevelInfo
+		return str(TagDebug, l-LevelDebug) // DEBUG, DEBUG-n или DEBUG+n
+
+	case l < LevelNotice: // LevelInfo <= l < LevelNotice
+		return str(TagInfo, l-LevelInfo) // INFO[+n]
+
+	case l < LevelWarn: // LevelNotice <= l < LevelWarn
+		return str(TagNotice, l-LevelNotice) // NOTICE[+n]
+
+	case l < LevelError: // LevelWarn <= n < LevelError
+		return str(TagWarn, l-LevelWarn) // WARN[+n]
+
+	case l < LevelCrit: // LevelError <= l < LevelCrit
+		return str(TagError, l-LevelError) // ERROR+n
+
+	case l < LevelAlert: // LevelCrit <= l < LevelAlert
+		return str(TagCrit, l-LevelCrit) // CRIT[+n]
+
+	case l < LevelEmerg: // LevelAlert <= l < LevelEmerg
+		return str(TagAlert, l-LevelAlert) // ALERT[+n]
+
+	case l < LevelFatal: // LevelEmerg <= l < LevelFatal
+		return str(TagEmerg, l-LevelEmerg) // EMERG[+n]
+
+	case l < LevelPanic: // LevelFatal <= l < LevelPanic
+		return str(TagFatal, l-LevelFatal) // FATAL[+n]
+
+	case l < LevelSilent: // LevelPanic <= l < LevelSilent
+		return str(TagPanic, l-LevelPanic) // PANIC[+n]
+
+	default: // LevelSilent <= l
+		return str(TagSilent, l-LevelSilent) // SILENT[+n]
 	}
 }
 
-// LevelToColorLabel преобразует уровень логирования к строке/метке для
-// представления в журнале с применением Escape/Ansi символов подсветки.
-// Используется в TintHandler'е, если в структуре конфигурации Conf
-// заданы Format="tinted" и Color=true.
-// Поддерживаются дополнительные уровни (FLOOD, EMERG, ALERT и др.).
-func LevelToColorLabel(level slog.Level) string {
-	str := func(ansi, base string, delta slog.Level) string {
-		if delta == 0 {
-			return ansi + base + ansiReset
-		}
-		return fmt.Sprintf("%s%s%+d"+ansiReset, ansi, base, delta)
-	}
-	switch {
-	case level < LevelTrace:
-		return str(ansiFlood, labelFlood, level-LevelFlood)
-	case level < LevelDebug:
-		return str(ansiTrace, labelTrace, level-LevelTrace)
-	case level < LevelInfo:
-		return str(ansiDebug, labelDebug, level-LevelDebug)
-	case level < LevelNotice:
-		return str(ansiInfo, labelInfo, level-LevelInfo)
-	case level < LevelWarn:
-		return str(ansiNotice, labelNotice, level-LevelNotice)
-	case level < LevelError:
-		return str(ansiWarn, labelWarn, level-LevelWarn)
-	case level < LevelCrit:
-		return str(ansiError, labelError, level-LevelError)
-	case level < LevelAlert:
-		return str(ansiCrit, labelCrit, level-LevelCrit)
-	case level < LevelEmerg:
-		return str(ansiAlert, labelAlert, level-LevelAlert)
-	case level < LevelFatal:
-		return str(ansiEmerg, labelEmerg, level-LevelEmerg)
-	case level < LevelPanic:
-		return str(ansiFatal, labelFatal, level-LevelFatal)
-	case level < LevelSilent:
-		return str(ansiPanic, labelPanic, level-LevelPanic)
-	default: // level >= LevelSilent
-		return str(ansiPanic, labelSilent, level-LevelSilent)
-	}
-}
+// ParseLevel парсит уровень из строки.
+// Возвращает ошибку, если строка не распознана.
+//
+// Допустимые форматы:
+//   - метка: "info", "DEBUG", "trace" (регистр не важен)
+//   - метка + смещение: "Info+2", "warn-1"
+//   - целое число: "0", "-4", "10"
+func ParseLevel(str string) (slog.Level, error) {
 
-// LevelFromString преобразует строку идентификатор уровня логирования
-// ("debug", "info", "0" и др.), используемый в структуре конфигурации
-// к slog.Level. Функция не чувствительна в регистру. Уровень логирования
-// может быть задан как строкой, так и десятичным целым числом.
-func LevelFromString(level string) slog.Level {
-	level = strings.ToLower(level)
-	lvl, ok := parseLvl[level]
-	if !ok {
-		i, err := strconv.Atoi(level)
-		if err != nil {
-			return DefaultLevel
-		}
-		return slog.Level(i)
-	}
-	return lvl
-}
+	// Исключить пробелы в начале и в конце, привести к верхнему регистру
+	str = strings.ToUpper(strings.TrimSpace(str))
 
-// LevelToString преобразовывает численное значение уровня логгирования
-// slog.Level к представлению виде строки в структуре конфигурации.
-// Если задан не известный уровень, то возвращается его десятичное
-// представление.
-func LevelToString(level slog.Level) string {
-	lvl, ok := parseLevel[level]
-	if !ok {
-		return fmt.Sprintf("%d", int(level))
-	}
-	return lvl
-}
+	if level, ok := parseLevel[str]; ok {
 
-// LevelFromLabel преобразует метку уровня логирования (INFO, WARN, ...)
-// в численное значение. Функция может быть востребована для парсинга логов.
-// Входное значением может быть вида "ERROR+2", принятого в slog.
-func LevelFromLabel(label string) slog.Level {
-	label = strings.ToUpper(label)
-	level, ok := levelFromLabel[label] // поиск значения в кеше
-	if ok {
-		return level
+		// Строка содержит только метку (INFO, DEBUG, ...)
+		return level, nil
 	}
-	for level = slog.Level(-20); level <= slog.Level(20); level++ {
-		if label == strings.ToUpper(LevelToLabel(level)) {
-			levelFromLabel[label] = level // кешировать сведения
-			return level
+
+	if tag, add, ok := strings.Cut(str, "+"); ok {
+		tag = strings.TrimSpace(tag)
+		if level, ok := parseLevel[tag]; ok {
+			add = strings.TrimSpace(add)
+			if diff, err := strconv.Atoi(add); err == nil {
+
+				// Строка содержит метку и "+" (WARN+2, INFO+1, ...)
+				return level + slog.Level(diff), nil
+			}
 		}
 	}
-	return DefaultLevel
-}
 
-// logAttrs функция обёртка для реализации метода LogAttr для xlog.Logger
-func logAttrs(
-	ctx context.Context, log *slog.Logger,
-	level slog.Level, msg string, attrs ...slog.Attr) error {
+	if tag, sub, ok := strings.Cut(str, "-"); ok {
+		tag = strings.TrimSpace(tag)
+		if level, ok := parseLevel[tag]; ok {
+			sub = strings.TrimSpace(sub)
+			if diff, err := strconv.Atoi(sub); err == nil {
 
-	if !log.Enabled(ctx, level) {
-		return nil
+				// Строка содержит метку и "-" (DEBUG-4, TRACE-1, ...)
+				return level - slog.Level(diff), nil
+			}
+		}
 	}
 
-	var pcs [1]uintptr
-	runtime.Callers(3, pcs[:]) // skip wrappers
-
-	r := slog.NewRecord(time.Now(), level, msg, pcs[0])
-	r.AddAttrs(attrs...)
-
-	return log.Handler().Handle(ctx, r)
-}
-
-// logs - функция обёртка для реализации дополнительных уровней логирования
-// с использованием структурированного логирования (Log, Trace, Notice, ...).
-// Данная функция ДОЛЖНА вызываться из функций обёрток (см. "shugar.go").
-func logs(
-	ctx context.Context, log *slog.Logger,
-	level slog.Level, msg string, args ...any) error {
-
-	if !log.Enabled(ctx, level) {
-		return nil
+	if level, err := strconv.Atoi(str); err == nil {
+		return slog.Level(level), nil // строка содержит число
 	}
 
-	var pcs [1]uintptr
-	runtime.Callers(3, pcs[:]) // skip wrappers
-
-	r := slog.NewRecord(time.Now(), level, msg, pcs[0])
-	r.Add(args...)
-
-	return log.Handler().Handle(ctx, r)
+	// Не распознано - возвращаем ошибку
+	return DefaultLevel, fmt.Errorf("unknown log level: %q", str)
 }
 
-// logf - функция обёртка для реализации дополнительных уровней логирования
-// с использованием традиционного логирования (Logf, Infof, Debugf,
-// Noticef, ...). Данная функция ДОЛЖНА вызываться из функций обёрток
-// (см. "shugar.go").
-func logf(
-	ctx context.Context, log *slog.Logger,
-	level slog.Level, format string, args ...any) error {
-
-	if !log.Enabled(ctx, level) {
-		return nil
+// ParseLevelOr парсит уровень, возвращая fallback при ошибке.
+// Удобно для конфигураций, где допустим нестрогий парсинг.
+func ParseLevelOr(str string, fallback slog.Level) slog.Level {
+	level, err := ParseLevel(str)
+	if err != nil {
+		return fallback
 	}
-
-	var pcs [1]uintptr
-	runtime.Callers(3, pcs[:]) // skip wrappers
-
-	r := slog.NewRecord(time.Now(), level, fmt.Sprintf(format, args...), pcs[0])
-
-	return log.Handler().Handle(ctx, r)
+	return level
 }
 
 // EOF: "level.go"

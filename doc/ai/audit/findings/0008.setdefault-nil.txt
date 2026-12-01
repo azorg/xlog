@@ -1,0 +1,9 @@
+Находка 0008: SetDefault(nil) делает Current() нерабочим
+Файл: default.go, SetDefault()
+Severity: Low. Статус: исправлено 2026.12.01.
+
+Проявление: после SetDefault(nil) любой вызов пакетных функций
+(Info, Rotate, GetLevel) паниковал на nil-указателе.
+
+Исправление: nil игнорируется (Current() всегда рабочий). Тест:
+Test_SetDefault_NilIgnored.

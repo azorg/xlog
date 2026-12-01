@@ -9,17 +9,14 @@ const (
 	// Формат журнала JSON, эксплуатируется slog.JSONHandler
 	LogFormatJSON = "json"
 	LogFormatProd = "prod"
-
 	// Формат журнала Logfmt, эксплуатируется slog.TextHandler
 	LogFormatText   = "text"
 	LogFormatSlog   = "slog"
 	LogFormatLogfmt = "logfmt"
-
 	// Формат журнала HumanText, эксплуатируется кастомный TintHandler
 	LogFormatTint   = "tint"
 	LogFormatTinted = "tinted"
 	LogFormatHuman  = "human"
-
 	// Формат журнала, предоставляемый библиотекой Go по умолчанию
 	LogFormatStd     = "std"
 	LogFormatDefault = "default"
@@ -33,8 +30,7 @@ const (
 	logFmtJSON                  // JSON   (slog.JSONHandler)
 	logFmtText                  // Logfmt (slog.TextHandler)
 	logFmtTint                  // Tinted (TintHandler)
-
-	// Формат журнала используемый по умолчанию (если передана пустая строка)
+	// Формат журнала, используемый по умолчанию (если передана пустая строка)
 	defaultLogFmt = logFmtTint
 )
 

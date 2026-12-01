@@ -4,54 +4,37 @@ package xlog
 
 import (
 	"os"
-	"strconv"
 	"strings"
 )
 
 // Префикс для переменных окружения по умолчанию
 const DefaultEnvPrefix = "LOG_"
 
-// StringToBool преобразует строку в булево значение.
-// Допустимы следующие варианты входных значений:
-//
-//	true:  "true", "True", "yes", "YES", "on", "1", "2", "99"
-//	false: "false", "FALSE", "no", "Off", "0", "Abra-Cadabra"
-//
-// В случае ошибки (по умолчанию) возвращается false.
-// Функция используется при обработке переменных окружения и флагов.
-func StringToBool(s string) bool {
-	s = strings.ToLower(s)
-	if s == "true" || s == "on" || s == "yes" {
-		return true
-	} else if s == "false" || s == "off" || s == "no" {
-		return false
-	}
-	i, err := strconv.Atoi(s)
-	if err == nil {
-		return i != 0
-	}
-	return false // by default
+// Getenv - обогащает структуру конфигурации логгера данными
+// из переменных окружения.
+func (cfg *Config) Getenv(prefix ...string) {
+	Env(cfg, prefix...)
 }
 
-// StrintToInt преобразует строку к целому числу.
-// В случае ошибки возвращается 0.
-// Функция используется при обработке переменных окружения и флагов.
-func StringToInt(s string) int {
-	val, err := strconv.Atoi(s)
-	if err != nil {
-		return 0
+// lookupEnv возвращает значение переменной окружения, если она задана
+// непустым значением. Пустая строка и строка из пробелов считаются
+// "не задано" (контракт Env: незаданная переменная не модифицирует Config).
+func lookupEnv(name string) (string, bool) {
+	v, ok := os.LookupEnv(name)
+	if !ok || strings.TrimSpace(v) == "" {
+		return "", false
 	}
-	return val
+	return v, true
 }
 
 // Env - обогащает структуру конфигурации логгера данными
 // из переменных окружения.
 //
-//	conf - обогащаемая структура конфигурации логгера
-//	prefixOpt - опциональный префикс (по умолчанию "LOG_")
+//	cfg - обогащаемая структура конфигурации логгера
+//	prefix - опциональный префикс (по умолчанию "LOG_")
 //
 // Анализируются следующие переменные окружения, соответствующие
-// (возможно с инверсией) полям структуры Conf:
+// (возможно с инверсией) полям структуры Config:
 //
 //	LOG_LEVEL       (string/int: "debug", "trace", "error", "0", "-20"...)
 //	LOG_PIPE        (string: "stdout", "stderr", "null")
@@ -82,104 +65,118 @@ func StringToInt(s string) int {
 //	LOG_ROTATE_COMPRESS    (bool)
 //
 // Для получения bool значений используется функция StringToBool(),
-// допускаются определенны "вольности", кроме традиционных true/false.
+// допускаются определенные "вольности", кроме традиционных true/false.
 //
 // Если соответствующая переменная окружения не найдена
 // (или имеет значение в виде пустой строки), то соответствующее
-// поле структуры Conf не модифицируется.
+// поле структуры Config не модифицируется.
 //
 // Типовое использование:
 //
-//	conf := xlog.Conf{}   // подготовить структуру конфигурации логгера
-//	xlog.Env(&conf)       // обогатить структуру конфигурации переменными окружения
-func Env(conf *Conf, prefixOpt ...string) {
-	prefix := DefaultEnvPrefix
-	if len(prefixOpt) != 0 {
-		prefix = prefixOpt[0]
-	}
-	if v := os.Getenv(prefix + "LEVEL"); v != "" {
-		conf.Level = v
-	}
-	if v := os.Getenv(prefix + "PIPE"); v != "" {
-		conf.Pipe = v
-	}
-	if v := os.Getenv(prefix + "FILE"); v != "" {
-		conf.File = v
-	}
-	if v := os.Getenv(prefix + "FILE_MODE"); v != "" {
-		conf.FileMode = v
-	}
-	if v := os.Getenv(prefix + "FORMAT"); v != "" {
-		conf.Format = v
-	}
-	if v := os.Getenv(prefix + "GOID"); v != "" {
-		conf.GoId = StringToBool(v)
-	}
-	if v := os.Getenv(prefix + "ID"); v != "" {
-		conf.IdOn = StringToBool(v)
-	}
-	if v := os.Getenv(prefix + "SUM"); v != "" {
-		conf.SumOn = StringToBool(v)
-	}
-	if v := os.Getenv(prefix + "SUM_FULL"); v != "" {
-		conf.SumFull = StringToBool(v)
-	}
-	if v := os.Getenv(prefix + "SUM_CHAIN"); v != "" {
-		conf.SumChain = StringToBool(v)
-	}
-	if v := os.Getenv(prefix + "SUM_ALONE"); v != "" {
-		conf.SumAlone = StringToBool(v)
-	}
-	if v := os.Getenv(prefix + "TIME"); v != "" {
-		conf.TimeOff = !StringToBool(v)
-		if conf.TimeOff {
-			conf.TimeFormat = ""
+//	cfg := xlog.Config{} // подготовить структуру конфигурации логгера
+//	xlog.Env(&cfg)       // обогатить структуру конфигурации переменными окружения
+func Env(cfg *Config, prefix ...string) {
+	p := DefaultEnvPrefix
+	if len(prefix) > 0 {
+		p = strings.Join(prefix, "_")
+		p = strings.ReplaceAll(p, " ", "")
+		p = strings.ReplaceAll(p, "-", "_")
+		p = strings.ToUpper(p)
+		if p != "" {
+			p += "_"
 		}
 	}
-	if v := os.Getenv(prefix + "TIME_LOCAL"); v != "" {
-		conf.TimeLocal = StringToBool(v)
+
+	if v, ok := lookupEnv(p + "LEVEL"); ok {
+		cfg.Level = v
 	}
-	if v := os.Getenv(prefix + "TIME_MICRO"); v != "" {
-		conf.TimeMicro = StringToBool(v)
+	if v, ok := lookupEnv(p + "PIPE"); ok {
+		cfg.Pipe = v
 	}
-	if v := os.Getenv(prefix + "TIME_FORMAT"); v != "" {
-		conf.TimeFormat = v
+	if v, ok := lookupEnv(p + "FILE"); ok {
+		cfg.File = v
 	}
-	if v := os.Getenv(prefix + "SRC"); v != "" {
-		conf.Src = StringToBool(v)
+	if v, ok := lookupEnv(p + "FILE_MODE"); ok {
+		cfg.FileMode = v
 	}
-	if v := os.Getenv(prefix + "SRC_PKG"); v != "" {
-		conf.SrcPkg = StringToBool(v)
+	if v, ok := lookupEnv(p + "FORMAT"); ok {
+		cfg.Format = v
 	}
-	if v := os.Getenv(prefix + "SRC_FUNC"); v != "" {
-		conf.SrcFunc = StringToBool(v)
+	if v, ok := lookupEnv(p + "GOID"); ok {
+		cfg.GoId = StringToBool(v)
 	}
-	if v := os.Getenv(prefix + "SRC_EXT"); v != "" {
-		conf.SrcExt = StringToBool(v)
+	if v, ok := lookupEnv(p + "ID"); ok {
+		cfg.IdOn = StringToBool(v)
 	}
-	if v := os.Getenv(prefix + "COLOR"); v != "" {
-		conf.ColorOff = !StringToBool(v)
+	if v, ok := lookupEnv(p + "SUM"); ok {
+		cfg.SumOn = StringToBool(v)
 	}
-	if v := os.Getenv(prefix + "LEVEL_OFF"); v != "" {
-		conf.LevelOff = StringToBool(v)
+	if v, ok := lookupEnv(p + "SUM_FULL"); ok {
+		cfg.SumFull = StringToBool(v)
 	}
-	if v := os.Getenv(prefix + "ROTATE"); v != "" {
-		conf.Rotate.Enable = StringToBool(v)
+	if v, ok := lookupEnv(p + "SUM_CHAIN"); ok {
+		cfg.SumChain = StringToBool(v)
 	}
-	if v := os.Getenv(prefix + "ROTATE_MAX_SIZE"); v != "" {
-		conf.Rotate.MaxSize = StringToInt(v)
+	if v, ok := lookupEnv(p + "SUM_ALONE"); ok {
+		cfg.SumAlone = StringToBool(v)
 	}
-	if v := os.Getenv(prefix + "ROTATE_MAX_AGE"); v != "" {
-		conf.Rotate.MaxAge = StringToInt(v)
+	if v, ok := lookupEnv(p + "TIME"); ok {
+		cfg.TimeOff = !StringToBool(v)
 	}
-	if v := os.Getenv(prefix + "ROTATE_MAX_BACKUPS"); v != "" {
-		conf.Rotate.MaxBackups = StringToInt(v)
+	if v, ok := lookupEnv(p + "TIME_LOCAL"); ok {
+		cfg.TimeLocal = StringToBool(v)
 	}
-	if v := os.Getenv(prefix + "ROTATE_LOCAL_TIME"); v != "" {
-		conf.Rotate.LocalTime = StringToBool(v)
+	if v, ok := lookupEnv(p + "TIME_MICRO"); ok {
+		cfg.TimeMicro = StringToBool(v)
 	}
-	if v := os.Getenv(prefix + "ROTATE_COMPRESS"); v != "" {
-		conf.Rotate.Compress = StringToBool(v)
+	if v, ok := lookupEnv(p + "TIME_FORMAT"); ok {
+		cfg.TimeFormat = v
+	}
+	if v, ok := lookupEnv(p + "SRC"); ok {
+		cfg.Src = StringToBool(v)
+	}
+	if v, ok := lookupEnv(p + "SRC_PKG"); ok {
+		cfg.SrcPkg = StringToBool(v)
+	}
+	if v, ok := lookupEnv(p + "SRC_FUNC"); ok {
+		cfg.SrcFunc = StringToBool(v)
+	}
+	if v, ok := lookupEnv(p + "SRC_EXT"); ok {
+		cfg.SrcExt = StringToBool(v)
+	}
+
+	// Для совместимости с проектами и инсталляциями, где используется LOG_SOURCE
+	if v, ok := lookupEnv(p + "SOURCE"); ok {
+		cfg.Src = StringToBool(v)
+		if cfg.Src {
+			cfg.SrcPkg = true
+			cfg.SrcFunc = true
+			cfg.SrcExt = false
+		}
+	}
+	if v, ok := lookupEnv(p + "COLOR"); ok {
+		cfg.ColorOff = !StringToBool(v)
+	}
+	if v, ok := lookupEnv(p + "LEVEL_OFF"); ok {
+		cfg.LevelOff = StringToBool(v)
+	}
+	if v, ok := lookupEnv(p + "ROTATE"); ok {
+		cfg.Rotate.Enable = StringToBool(v)
+	}
+	if v, ok := lookupEnv(p + "ROTATE_MAX_SIZE"); ok {
+		cfg.Rotate.MaxSize = StringToInt(v)
+	}
+	if v, ok := lookupEnv(p + "ROTATE_MAX_AGE"); ok {
+		cfg.Rotate.MaxAge = StringToInt(v)
+	}
+	if v, ok := lookupEnv(p + "ROTATE_MAX_BACKUPS"); ok {
+		cfg.Rotate.MaxBackups = StringToInt(v)
+	}
+	if v, ok := lookupEnv(p + "ROTATE_LOCAL_TIME"); ok {
+		cfg.Rotate.LocalTime = StringToBool(v)
+	}
+	if v, ok := lookupEnv(p + "ROTATE_COMPRESS"); ok {
+		cfg.Rotate.Compress = StringToBool(v)
 	}
 }
 

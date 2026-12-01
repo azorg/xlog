@@ -15,7 +15,8 @@ func printUsage() {
 		fmt.Println("Build time: " + BuildTime)
 	}
 
-	fmt.Print(`
+	fmt.Print(
+		`
 Usage: ` + APP_NAME + ` [options] [command]
 
 Options:

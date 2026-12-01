@@ -13,20 +13,21 @@ import (
 	"gopkg.in/natefinch/lumberjack.v2" // ротатор файлов журналов
 )
 
-// Обобщенный интерфейс писателя логов (с ротацией или без, с дублированием журнала
-// на stdout/stderr или без, с выдачей в кастомный io.Writer или без).
+// Writer - обобщенный интерфейс писателя логов (с ротацией или без,
+// с дублированием журнала на stdout/stderr или без, с выдачей в
+// кастомный io.Writer или без).
 type Writer interface {
 	IsRotatable() bool // проверить возможность ротации
 	Rotate() error     // выполнить ротацию журнала (если она возможна)
 	Close() error      // закрыть файл журнала
-	io.Writer          // интерфейс со стандартным методом Wite([]byte) (int, error)
+	io.Writer          // интерфейс со стандартным методом Write([]byte) (int, error)
 }
 
 // Писатель логов в никуда (для явного отключения журналирования)
 type nullWriter struct{}
 
 // Писатель логов в заданный канал (os.Stdout/os.Stderr)
-type pipeWriter struct{ *os.File }
+type pipeWriter struct{ io.Writer }
 
 // Писатель логов в заданный файл
 type fileWriter struct{ *os.File }
@@ -40,27 +41,27 @@ type customWriter struct{ io.Writer }
 // Писатель логов в заданный файл с дублированием
 // журнала в заданный канал (stdout/stderr)
 type pipeAndFileWriter struct {
-	Pipe     *os.File // os.Stdout/os.Stderr
-	*os.File          // обычный файл журанала
+	Pipe     io.Writer // os.Stdout/os.Stderr
+	*os.File           // обычный файл журнала
 }
 
 // Писатель логов в заданный файл с ротацией на основе *lumberjack.Logger с
 // дублированием журнала в заданный канал (stdout/stderr)
 type pipeAndRotatableWriter struct {
-	Pipe               *os.File // os.Stdout/os.Stderr
-	*lumberjack.Logger          // ротатор лога
+	Pipe               io.Writer // os.Stdout/os.Stderr
+	*lumberjack.Logger           // ротатор лога
 }
 
 // Писатель логов в заданный io.Writer c дублированием
 // журнала в заданный канал (stdout/stderr)
 type pipeAndCustomWriter struct {
-	Pipe      *os.File // os.Stdout/os.Stderr
-	io.Writer          // заданный io.Writer
+	Pipe      io.Writer // os.Stdout/os.Stderr
+	io.Writer           // заданный io.Writer
 }
 
 // Писатель логов в файл и в заданный io.Writer
 type fileAndCustomWriter struct {
-	*os.File  // обычный файл журанала
+	*os.File  // обычный файл журнала
 	io.Writer // заданный io.Writer
 }
 
@@ -74,21 +75,21 @@ type rotatableAndCustomWriter struct {
 // Писатель логов в файл, в заданный io.Writer с
 // дублированием журнала в заданный канал (stdout/stderr)
 type pipeAndFileAndCustomWriter struct {
-	Pipe      *os.File // os.Stdout/os.Stderr
-	*os.File           // обычный файл журанала
-	io.Writer          // заданный io.Writer
+	Pipe      io.Writer // os.Stdout/os.Stderr
+	*os.File            // обычный файл журнала
+	io.Writer           // заданный io.Writer
 }
 
 // Писатель логов в заданный файл с ротацией на основе *lumberjack.Logger с
 // дублированием журнала в заданный канал (stdout/stderr) и
 // в заданный io.Writer
 type pipeAndRotatableAndCustomWriter struct {
-	Pipe               *os.File // os.Stdout/os.Stderr
-	*lumberjack.Logger          // ротатор лога
-	io.Writer                   // заданный io.Writer
+	Pipe               io.Writer // os.Stdout/os.Stderr
+	*lumberjack.Logger           // ротатор лога
+	io.Writer                    // заданный io.Writer
 }
 
-// Убедится в том, что все писатели логов соответствуют интерфейсу Writer
+// Убедиться в том, что все писатели логов соответствуют интерфейсу Writer
 var _ Writer = nullWriter{}
 var _ Writer = pipeWriter{}
 var _ Writer = fileWriter{}
@@ -104,23 +105,25 @@ var _ Writer = pipeAndRotatableAndCustomWriter{}
 
 // getPipe производит выбор канала (os.Stdout, os.Stderr или nil).
 // Строка pipeName может принимать следующие значения (регистр
-// не имеет значение):
+// не имеет значения):
 //
-//	stdout, os.Stdout, standart - для возврата os.Stdout
-//	stderr, os.Stderr, error - для возврата os.Stderr
+//	stdout, os.Stdout, standart, std, out - для возврата os.Stdout
+//	stderr, os.Stderr, error, err - для возврата os.Stderr
 //	nil, пустая строка, null, none, off - для возврата nil
 //
 // Если noFile=true, то при пустой строке pipeName возвращается os.Stdout,
 // а не nil.
-func getPipe(pipeName string, noFile bool) *os.File {
+func getPipe(pipeName string, noFile bool) io.Writer {
 	if pipeName == "" && noFile {
-		return os.Stdout // по умолчанию (zero configuration) использовать stdout
+
+		// По умолчанию (zero configuration) использовать stdout
+		return NewLineWriter(os.Stdout)
 	}
-	switch strings.ToLower(pipeName) {
-	case "stdout", "os.stdout", "standard":
-		return os.Stdout
-	case "stderr", "os.stderr", "error":
-		return os.Stderr
+	switch strings.TrimSpace(strings.ToLower(pipeName)) {
+	case "stdout", "os.stdout", "standard", "std", "out":
+		return NewLineWriter(os.Stdout)
+	case "stderr", "os.stderr", "error", "err":
+		return NewLineWriter(os.Stderr)
 	default: // ~ "", "null", "nil", "none", "off"
 		return nil
 	}
@@ -129,7 +132,7 @@ func getPipe(pipeName string, noFile bool) *os.File {
 // NewWriter создаёт писатель логов с интерфейсом Writer на основе заданных
 // параметров логирования.
 //
-//	pipeName - имя канала ("stdout", 'stderr", "nil" или пустая строка)
+//	pipeName - имя канала ("stdout", "stderr", "nil" или пустая строка)
 //	fileName - имя файла журнала или пустая строка
 //	mode - режим доступа к файлу или пустая строка (например "0644" или "0660")
 //	rotate - параметры ротации файла журнала или nil
@@ -145,24 +148,31 @@ func getPipe(pipeName string, noFile bool) *os.File {
 //
 // Данная фабрика может возвращать 12 типов различных реализаций интерфейса
 // Writer: от писателя в "/dev/null" до писателя в три направления.
+//
+// При записи в канал (stdout, stderr) строки журнала завершаются
+// символами "\r\n" вместо "\n", что позволяет выводить журнал на raw терминалы
+// что иногда бывает важно.
 func NewWriter(
-	pipeName, fileName, mode string, rotate *RotateConf, writer io.Writer,
-) Writer {
+	pipeName, fileName, mode string, rotate *RotateConfig,
+	writer io.Writer) Writer {
 
 	var perm fs.FileMode
 	if fileName != "" {
+
 		// Распаковать права доступа (в восьмеричной Unix нотации)
 		perm = fileMode(mode)
 
 		// Создать (при необходимости) каталог для файлов журналов
 		dir := filepath.Dir(fileName)
 		if dir != "" {
-			// FIXME: немного магии - права доступа на каталог
+
+			// FIXME: немного Unix магии - права доступа на каталог
 			// определяются из прав доступа к файлам
 			dirPerm := perm | ((perm & 0044) >> 2) | 0700
 			err := os.MkdirAll(dir, dirPerm)
 			if err != nil { // в случае ошибки использовать stdout
-				fmt.Fprintf(os.Stderr,
+				fmt.Fprintf(
+					DiagWriter,
 					"ERROR: can't create logfile directory: %v\n", err)
 				fileName = ""
 			}
@@ -171,11 +181,13 @@ func NewWriter(
 
 	var file *os.File
 	if fileName != "" {
+
 		// Открыть (создать) файл журнала
 		var err error
 		file, err = os.OpenFile(fileName, os.O_CREATE|os.O_APPEND|os.O_WRONLY, perm)
 		if err != nil { // в случае ошибки использовать stdout
-			fmt.Fprintf(os.Stderr,
+			fmt.Fprintf(
+				DiagWriter,
 				"ERROR: can't open/create logfile: %v\n", err)
 			file = nil
 		}
@@ -214,7 +226,7 @@ func NewWriter(
 	} else if pipe == nil && logger != nil && writer == nil {
 		return rotatableWriter{logger}
 	} else if pipe == nil && file == nil && logger == nil && writer != nil {
-		return customWriter{logger}
+		return customWriter{writer}
 	} else if pipe != nil && file != nil && writer == nil {
 		return pipeAndFileWriter{Pipe: pipe, File: file}
 	} else if pipe != nil && logger != nil && writer == nil {
@@ -232,7 +244,7 @@ func NewWriter(
 	}
 }
 
-// Метод IsRotatable возвращает признак возможности ротации логов
+// IsRotatable возвращает признак возможности ротации логов
 func (_ nullWriter) IsRotatable() bool                      { return false }
 func (_ pipeWriter) IsRotatable() bool                      { return false }
 func (_ fileWriter) IsRotatable() bool                      { return false }
@@ -246,7 +258,7 @@ func (_ rotatableAndCustomWriter) IsRotatable() bool        { return true }
 func (_ pipeAndFileAndCustomWriter) IsRotatable() bool      { return false }
 func (_ pipeAndRotatableAndCustomWriter) IsRotatable() bool { return true }
 
-// Метод Rotate производить ротацию логов, если она возможна
+// Rotate производит ротацию логов, если она возможна
 func (_ nullWriter) Rotate() error                 { return nil } // do nothing
 func (_ pipeWriter) Rotate() error                 { return nil } // do nothing
 func (_ fileWriter) Rotate() error                 { return nil } // do nothing
@@ -256,7 +268,7 @@ func (_ pipeAndCustomWriter) Rotate() error        { return nil } // do nothing
 func (_ fileAndCustomWriter) Rotate() error        { return nil } // do nothing
 func (_ pipeAndFileAndCustomWriter) Rotate() error { return nil } // do nothing
 
-// Метод Close производит закрытие файла журнала, если он есть
+// Close производит закрытие файла журнала, если он есть
 func (_ nullWriter) Close() error                      { return nil } // do nothing
 func (_ pipeWriter) Close() error                      { return nil } // do nothing
 func (_ customWriter) Close() error                    { return nil } // do nothing
@@ -266,68 +278,82 @@ func (_ pipeAndCustomWriter) Close() error             { return nil } // do noth
 func (w pipeAndFileAndCustomWriter) Close() error      { return w.File.Close() }
 func (w pipeAndRotatableAndCustomWriter) Close() error { return w.Logger.Close() }
 
-// Метод Write для nullWriter не делает ничего
-func (_ nullWriter) Write(_ []byte) (int, error) { return 0, nil }
+// Write для nullWriter не делает ничего
+func (_ nullWriter) Write(b []byte) (int, error) { return len(b), nil }
 
-// Метод Write для pipeAndFileWriter пишет в заданный канал и в заданный файл.
-// Ошибка возвращается только по результату записи в файл (ошибка записи в pipe
-// умалчивается).
+// Метод Write для pipeAndFileWriter пишет в заданный канал и в заданный файл
 func (w pipeAndFileWriter) Write(b []byte) (n int, err error) {
-	w.Pipe.Write(b)
-	return w.File.Write(b)
+	n, err = w.Pipe.Write(b)
+	if wn, werr := w.File.Write(b); werr != nil {
+		return wn, werr
+	}
+	return n, err
 }
 
-// Метод Write для pipeAndRotatableWriter пишел в заданный канал и
-// в заданный файл с ротацией.
-// Ошибка возвращается только по результату записи в файл (ошибка записи в pipe
-// умалчивается).
+// Метод Write для pipeAndRotatableWriter пишет в заданный канал и
+// в заданный файл с ротацией
 func (w pipeAndRotatableWriter) Write(b []byte) (n int, err error) {
-	w.Pipe.Write(b)
-	return w.Logger.Write(b)
+	n, err = w.Pipe.Write(b)
+	if wn, werr := w.Logger.Write(b); werr != nil {
+		return wn, werr
+	}
+	return n, err
 }
 
 // Метод Write для pipeAndCustomWriter пишет в заданный канал и
-// заданный io.Writer. Ошибка возвращается только по результату
-// записи в io.Writer (ошибка записи в pipe умалчивается).
+// заданный io.Writer
 func (w pipeAndCustomWriter) Write(b []byte) (n int, err error) {
-	w.Pipe.Write(b)
-	return w.Writer.Write(b)
+	n, err = w.Pipe.Write(b)
+	if wn, werr := w.Writer.Write(b); werr != nil {
+		return wn, werr
+	}
+	return n, err
 }
 
 // Метод Write для fileAndCustomWriter пишет в заданный файл и
-// заданный io.Writer. Ошибка возвращается только по результату
-// записи в io.Writer (ошибка записи в файл умалчивается).
+// заданный io.Writer
 func (w fileAndCustomWriter) Write(b []byte) (n int, err error) {
-	w.File.Write(b)
-	return w.Writer.Write(b)
+	n, err = w.File.Write(b)
+	if wn, werr := w.Writer.Write(b); werr != nil {
+		return wn, werr
+	}
+	return n, err
 }
 
 // Метод Write для rotatableAndCustomWriter пишет в заданный файл и
-// заданный io.Writer. Ошибка возвращается только по результату
-// записи в io.Writer (ошибка записи в файл умалчивается).
+// заданный io.Writer
 func (w rotatableAndCustomWriter) Write(b []byte) (n int, err error) {
-	w.Logger.Write(b)
-	return w.Writer.Write(b)
+	n, err = w.Logger.Write(b)
+	if wn, werr := w.Writer.Write(b); werr != nil {
+		return wn, werr
+	}
+	return n, err
 }
 
 // Метод Write для pipeAndFileAndCustomWriter пишет в заданный канал,
-// в заданный файл и в заданный io.Writer.
-// Ошибка возвращается только по результату записи в io.Writer
-// (ошибки записи в канал/файл умалчиваются).
+// в заданный файл и в заданный io.Writer
 func (w pipeAndFileAndCustomWriter) Write(b []byte) (n int, err error) {
-	w.Pipe.Write(b)
-	w.File.Write(b)
-	return w.Writer.Write(b)
+	n, err = w.Pipe.Write(b)
+	if wn, werr := w.File.Write(b); werr != nil {
+		n, err = wn, werr
+	}
+	if wn, werr := w.Writer.Write(b); werr != nil {
+		n, err = wn, werr
+	}
+	return // n, err
 }
 
 // Метод Write для pipeAndRotatableAndCustomWriter пишет в заданный канал,
-// в заданный файл и в заданный io.Writer.
-// Ошибка возвращается только по результату записи в io.Writer
-// (ошибки записи в канал/файл умалчиваются).
+// в заданный файл и в заданный io.Writer
 func (w pipeAndRotatableAndCustomWriter) Write(b []byte) (n int, err error) {
-	w.Pipe.Write(b)
-	w.Logger.Write(b)
-	return w.Writer.Write(b)
+	n, err = w.Pipe.Write(b)
+	if wn, werr := w.Logger.Write(b); werr != nil {
+		n, err = wn, werr
+	}
+	if wn, werr := w.Writer.Write(b); werr != nil {
+		n, err = wn, werr
+	}
+	return // n, err
 }
 
 // EOF: "writer.go"
