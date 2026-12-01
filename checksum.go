@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/azorg/xlog/crc16" // "github.com/sigurn/crc16"
-	"uuid"                           // go>=1.27
+	"uuid"                        // go>=1.27
 )
 
 const (
