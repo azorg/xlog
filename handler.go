@@ -1,4 +1,5 @@
 // File: "handler.go"
+//go:build go1.27
 
 package xlog
 
@@ -9,85 +10,89 @@ import (
 	"path"
 	"path/filepath"
 	"time"
-	// FIXME: "golang.org/x/exp/slog" // экспериментальный пакет для go=1.20 только
 )
 
 // NewHandler создаёт новый *slog.Handler на основе заданной структуры
-// конфигурации conf с выдачей журнала через заданный writer.
+// конфигурации cfg с выдачей журнала через заданный writer.
 // Возвращаемый хендлер в соответствии с конфигурацией будет формировать
 // требуемые дополнительные атрибуты (goroutine, logId, logSum, repeated).
 // Заодно возвращается указатель на slog.LevelVar для возможности
 // безопасного управления уровнем логирования в будущем.
 //
-//	conf - параметры конфигурации логгера
+//	cfg - параметры конфигурации логгера
 //	writer - писатель журнала
-//	mws - дополнительные обёртки для метода Hanlde() интерфейса slog.Handler
+//	mws - дополнительные обёртки для метода Handle() интерфейса slog.Handler
 func NewHandler(
-	conf Conf, writer io.Writer, mws ...Middleware) (
+	cfg Config, writer io.Writer, mws ...Middleware) (
 	handler slog.Handler, _ *slog.LevelVar) {
 
-	// Если не отключен Rate Limiter, то обогадить перечень middleware
-	if !conf.RateLimit.Disable {
+	// Если не отключен Rate Limiter, то обогатить перечень middleware
+	if !cfg.RateLimit.Disable {
 		ms := make([]Middleware, 0, len(mws)+1)
-		ms = append(ms, NewMiddlewareRateLimit(conf.RateLimit))
+		ms = append(ms, NewMiddlewareRateLimit(cfg.RateLimit))
 		mws = append(ms, mws...)
 	}
 
-	format := logFormat(conf.Format)
+	format := logFormat(cfg.Format)
 	if format == logFmtDefault {
+
 		// Не использовать Text/JSON/Tint handler,
 		// немного подстроить стандартный slog-handler по умолчанию
 		// для реализации возможности управления уровнем логирования,
 		// обогатить перечень атрибутов по умолчанию.
 		// При этом нельзя управлять выводом (только stdout).
-		return NewStdHandler(conf, mws...)
+		return NewStdHandler(cfg, mws...)
 	}
 
 	var level slog.LevelVar
-	level.Set(LevelFromString(conf.Level))
+	level.Set(ParseLevelOr(cfg.Level, DefaultLevel))
 
 	if format == logFmtTint { // использовать TintHandler
-		// Выбрать формат временной метки
+
+		// Выбрать формат временной метки.
+		// TimeOff имеет приоритет над TimeFormat: явное отключение
+		// метки времени не должно "возвращаться" из-за заданного формата.
 		timeFormat := ""
-		if conf.TimeFormat == "" {
-			if !conf.TimeOff {
-				timeFormat = defaultTime
-				if conf.TimeMicro {
-					timeFormat = defaultTimeMicro
-				}
+		switch {
+		case cfg.TimeOff:
+			timeFormat = "" // пустая строка - служебный признак "без времени"
+		case cfg.TimeFormat == "":
+			timeFormat = defaultTime
+			if cfg.TimeMicro {
+				timeFormat = defaultTimeMicro
 			}
-		} else {
-			timeFormat, _ = TimeFormat(conf.TimeFormat)
-			conf.TimeOff = false // сохранить для настройки idHandler'а
+		default:
+			timeFormat, _ = TimeFormat(cfg.TimeFormat)
 		}
 
 		// Использовать Tinted Handler
 		opts := &TintOptions{
 			Level:       &level, // slog.Leveler
-			AddSource:   conf.Src,
-			SourcePkg:   conf.SrcPkg,
-			SourceFunc:  conf.SrcFunc,
-			NoExt:       !conf.SrcExt,
-			NoLevel:     conf.LevelOff,
-			TimeUTC:     !conf.TimeLocal,
+			AddSource:   cfg.Src,
+			SourcePkg:   cfg.SrcPkg,
+			SourceFunc:  cfg.SrcFunc,
+			NoExt:       !cfg.SrcExt,
+			NoLevel:     cfg.LevelOff,
+			TimeUTC:     !cfg.TimeLocal,
 			TimeFormat:  timeFormat,
-			NoColor:     conf.ColorOff,
+			NoColor:     cfg.ColorOff,
 			ReplaceAttr: nil,
 		}
 
 		handler = NewTintHandler(writer, opts)
 	} else { // использовать стандартный slog Text/JSON handler
 		opts := &slog.HandlerOptions{
-			AddSource: conf.Src,
+			AddSource: cfg.Src,
 			Level:     &level, // slog.Leveler
 		}
 
 		if format == logFmtJSON {
-			conf.SrcFunc = false // в JSON режиме не требуется
+			cfg.SrcFunc = false // в JSON режиме не требуется
 		}
 
 		opts.ReplaceAttr = func(groups []string, a slog.Attr) slog.Attr {
 			if format == logFmtJSON {
+
 				// Выдать значение complex128 в JSON журнал как строку
 				cval, ok := a.Value.Any().(complex128)
 				if ok {
@@ -98,7 +103,7 @@ func NewHandler(
 			if addLevels { // заменить метод String() типа slog.Level
 				level, ok := a.Value.Any().(slog.Level)
 				if ok {
-					a.Value = slog.StringValue(LevelToLabel(level))
+					a.Value = slog.StringValue(Level(level).String())
 				}
 			}
 
@@ -108,7 +113,7 @@ func NewHandler(
 
 			switch a.Key {
 			case slog.TimeKey:
-				if conf.TimeOff { // удалить временную метку
+				if cfg.TimeOff { // удалить временную метку
 					return slog.Attr{}
 				}
 
@@ -117,10 +122,10 @@ func NewHandler(
 					return a // вернуть атрибут как есть (это не время)
 				}
 
-				if !conf.TimeLocal { // вывести метку времени в UTC
+				if !cfg.TimeLocal { // вывести метку времени в UTC
 					t = t.UTC()
 					var tstr string
-					if conf.TimeMicro {
+					if cfg.TimeMicro {
 						tstr = t.Format(RFC3339Micro)
 					} else {
 						tstr = t.Format(RFC3339Milli)
@@ -133,7 +138,7 @@ func NewHandler(
 				//  - TextHandler по умолчанию формирует метку времени с миллисекундами;
 				//  - JSONHandler по умолчанию формирует метку времени БЕЗ долей секунд.
 				// Код ниже "выравнивает" этот перекос.
-				if conf.TimeMicro {
+				if cfg.TimeMicro {
 					return slog.String(slog.TimeKey, t.Format(RFC3339Micro))
 				} else if format == logFmtJSON {
 					return slog.String(slog.TimeKey, t.Format(RFC3339Milli))
@@ -145,31 +150,32 @@ func NewHandler(
 					if src.File == "" { // FIX some bug if slog work as standard logger
 						return slog.Attr{}
 					}
-					if conf.SrcPkg { // directory + file name
+					if cfg.SrcPkg { // directory + file name
 						dir, file := filepath.Split(src.File)
 						src.File = filepath.Join(filepath.Base(dir), file)
 					} else { // only file name
 						src.File = path.Base(src.File)
 					}
-					if !conf.SrcExt { // remove ".go" extension
+					if !cfg.SrcExt { // remove ".go" extension
 						src.File = removeGoExt(src.File)
 					}
 					src.Function = cropFuncName(src.Function)
-					if conf.SrcFunc { // add function name (not for JSON)
+					if cfg.SrcFunc { // add function name (not for JSON)
 						if src.Function != "" {
 							src.File += ":" + src.Function + "()"
 						}
 					}
 
 					if format == logFmtJSON && // только для JSON
-						conf.SrcFields != nil && len(*conf.SrcFields) != 0 {
+						cfg.SrcFields != nil && len(*cfg.SrcFields) != 0 {
+
 						// Обогатить блок "source" заменив slog.Source на Fields
 						srcFields := Fields{
 							"function": src.Function,
 							"file":     src.File,
 							"line":     src.Line,
 						}
-						for k, v := range *conf.SrcFields {
+						for k, v := range *cfg.SrcFields {
 							if v != nil { // пропустить <nil> и пустые строки
 								if str, ok := v.(string); !ok || str != "" {
 									srcFields[k] = v
@@ -183,7 +189,7 @@ func NewHandler(
 				}
 
 			case slog.LevelKey:
-				if conf.LevelOff { // удалить метку уровня
+				if cfg.LevelOff { // удалить метку уровня
 					return slog.Attr{}
 				}
 			} // switch
@@ -198,34 +204,37 @@ func NewHandler(
 		}
 	}
 
-	if format != logFmtJSON && conf.Src &&
-		conf.SrcFields != nil /*&& len(conf.SrcFields.Fields()) != 0*/ {
-		// Для текстовых форматов обогатить вывод conf.SrcFields
+	if format != logFmtJSON && cfg.Src &&
+		cfg.SrcFields != nil /*&& len(cfg.SrcFields.Fields()) != 0*/ {
+
+		// Для текстовых форматов обогатить вывод cfg.SrcFields
 		ms := make([]Middleware, 0, len(mws)+1)
-		ms = append(ms, NewMiddlewareWithFields(conf.SrcFields))
+		ms = append(ms, NewMiddlewareWithFields(cfg.SrcFields))
 		mws = append(ms, mws...)
 	}
 
 	// Использовать IdHandler безусловно (для полноценной работы slog.LogValuer'ов)
-	if true || conf.GoId || conf.IdOn || conf.SumOn || len(mws) != 0 {
+	if true || cfg.GoId || cfg.IdOn || cfg.SumOn || len(mws) != 0 {
+
 		// Создать дополнительный хендлер-обёртку
 		// для добавления в журнал goroutine, logId, logSum
 		// и с заданными middleware(s)
 		idOpts := &IdOptions{
-			GoId:     conf.GoId,
-			LogId:    conf.IdOn,
-			AddSum:   conf.SumOn,
-			SumFull:  conf.SumFull,
-			SumTime:  !conf.TimeOff,
-			SumChain: conf.SumChain,
-			SumAlone: conf.SumAlone,
+			GoId:     cfg.GoId,
+			LogId:    cfg.IdOn,
+			AddSum:   cfg.SumOn,
+			SumFull:  cfg.SumFull,
+			SumTime:  !cfg.TimeOff,
+			SumChain: cfg.SumChain,
+			SumAlone: cfg.SumAlone,
 		}
 		handler = NewIdHandler(handler, idOpts, 0x00, mws...) // sum=0x00
 	}
 
-	if conf.AddKey != "" && conf.AddValue != nil {
+	if cfg.AddKey != "" && cfg.AddValue != nil {
+
 		// Обогатить вывод хендлера заданным дополнительным Key/Value
-		attr := slog.Any(conf.AddKey, slog.AnyValue(conf.AddValue))
+		attr := slog.Any(cfg.AddKey, slog.AnyValue(cfg.AddValue))
 		handler = handler.WithAttrs([]slog.Attr{attr})
 	}
 
@@ -236,14 +245,17 @@ func NewHandler(
 // с возможностью управления уровнем логирования и с формированием
 // дополнительных атрибутов (goroutine, logId, logSum) и middleware
 //
-//	conf - параметры конфигурации логгера
-//	mws - обёртки для метода Hanlde() интерфейса slog.Handler
-func NewStdHandler(conf Conf, mws ...Middleware) (slog.Handler, *slog.LevelVar) {
+//	cfg - параметры конфигурации логгера
+//	mws - обёртки для метода Handle() интерфейса slog.Handler
+func NewStdHandler(
+	cfg Config, mws ...Middleware) (
+	slog.Handler, *slog.LevelVar) {
+
 	// Настроить стандартный (legacy) логгер
-	SetupLog(defaultLog, conf)
+	SetupLog(defaultLog, cfg)
 
 	var level slog.LevelVar
-	level.Set(LevelFromString(conf.Level))
+	level.Set(ParseLevelOr(cfg.Level, DefaultLevel))
 
 	handler := defaultSlog.Handler() // slog.defaultHandler
 
@@ -251,34 +263,37 @@ func NewStdHandler(conf Conf, mws ...Middleware) (slog.Handler, *slog.LevelVar) 
 	// уровнем логирования стандартного логгера slog
 	handler = newLvlHandler(handler, &level)
 
-	if conf.Src &&
-		conf.SrcFields != nil && len(*conf.SrcFields) != 0 {
-		// Обогатить вывод данных conf.SrcFields
-		mw := NewMiddlewareWithFields(conf.SrcFields)
+	if cfg.Src &&
+		cfg.SrcFields != nil && len(*cfg.SrcFields) != 0 {
+
+		// Обогатить вывод данных cfg.SrcFields
+		mw := NewMiddlewareWithFields(cfg.SrcFields)
 		ms := make([]Middleware, 0, len(mws)+1)
 		ms = append(ms, mw)
 		mws = append(ms, mws...)
 	}
 
-	if conf.GoId || conf.IdOn || conf.SumOn || len(mws) != 0 {
+	if cfg.GoId || cfg.IdOn || cfg.SumOn || len(mws) != 0 {
+
 		// Создать дополнительный хендлер-обёртку
 		// для добавления в журнал goroutine, logId, logSum
 		// и с заданными middleware(s)
 		idOpts := &IdOptions{
-			GoId:     conf.GoId,
-			LogId:    conf.IdOn,
-			AddSum:   conf.SumOn,
-			SumFull:  conf.SumFull,
-			SumTime:  !conf.TimeOff,
-			SumChain: conf.SumChain,
-			SumAlone: conf.SumAlone,
+			GoId:     cfg.GoId,
+			LogId:    cfg.IdOn,
+			AddSum:   cfg.SumOn,
+			SumFull:  cfg.SumFull,
+			SumTime:  !cfg.TimeOff,
+			SumChain: cfg.SumChain,
+			SumAlone: cfg.SumAlone,
 		}
 		handler = NewIdHandler(handler, idOpts, 0x00, mws...) // sum=0x00
 	}
 
-	if conf.AddKey != "" && conf.AddValue != nil {
+	if cfg.AddKey != "" && cfg.AddValue != nil {
+
 		// Обогатить вывод хендлера заданным дополнительным Key/Value
-		attr := slog.Any(conf.AddKey, slog.AnyValue(conf.AddValue))
+		attr := slog.Any(cfg.AddKey, slog.AnyValue(cfg.AddValue))
 		handler = handler.WithAttrs([]slog.Attr{attr})
 	}
 

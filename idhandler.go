@@ -1,19 +1,17 @@
 // File: "idhandler.go"
+//go:build go1.27
 
 package xlog
 
 import (
 	"context"
 	"fmt"
-	"log/slog" // go>=1.21
-	//"os"
+	"log/slog"
 	"runtime"
 	"strconv"
 	"strings"
 	"sync"
-
-	"github.com/gofrs/uuid"
-	// FIXME: "golang.org/x/exp/slog" // экспериментальный пакет для go=1.20 только
+	"uuid"
 )
 
 // Дополнительные атрибуты для каждой записи в журнале,
@@ -21,42 +19,43 @@ import (
 const (
 	// Ключ идентификации горутины (если GoId=true)
 	GoKey = "goroutine"
-
 	// Ключ UUID идентификатора записи в журнале (если LogId=true)
 	IdKey = "logId"
-
 	// Ключ контрольной суммы в журнале (если SumAlone=true)
 	SumKey = "logSum"
 )
 
 // Структура конфигурации для IdHandler'а
 type IdOptions struct {
+
 	// Добавить в журнал идентификатор горутины ("goroutine")
-	GoId bool `json:"goId"`
+	GoId bool `json:"go-id"`
 
 	// Добавлять UUID идентификатор к каждой записи в журнале ("logId")
-	LogId bool `json:"logId"`
+	LogId bool `json:"log-id"`
 
 	// Добавить подсчёт контрольной суммы (КС)
-	AddSum bool `json:"addSum"`
+	AddSum bool `json:"add-sum"`
 
 	// Вычислять контрольную сумму по всем атрибутам рекурсивно
-	SumFull bool `json:"sumFull"`
+	SumFull bool `json:"sum-full"`
 
 	// Включить в расчет контрольной суммы метку времени
-	SumTime bool `json:"sumTime"`
+	SumTime bool `json:"sum-time"`
 
 	// Подсчет контрольной суммы с учётом предыдущей записи
-	SumChain bool `json:"sumChain"`
+	SumChain bool `json:"sum-chain"`
 
 	// Не упаковать КС в последний байт UUID, а добавить ключ "LogSum"
-	SumAlone bool `json:"sumAlone"`
+	SumAlone bool `json:"sum-alone"`
 }
 
-// Структура безопасного хранения контрольной суммы
+// Структура безопасного хранения контрольной суммы.
+// Захват мьютекса производится ВСЕГДА после захвата
+// мьютекса IdHandler'а
 type idSum struct {
 	val uint16     // значение CRC16
-	mx  sync.Mutex // мьютекс для безопасного совместного доступа к val
+	mu  sync.Mutex // мьютекс для безопасного совместного доступа к val
 }
 
 // IdHandler - это обертка заданного slog.Handler'а для возможности
@@ -68,30 +67,31 @@ type IdHandler struct {
 	opts    *IdOptions    // заданные опции для всей цепочки
 	sum     *idSum        // контрольная сумма предыдущей записи
 	withSum uint16        // контрольная сумма "With" атрибутов
-	valuers []slog.Attr   // корневые атрибуты содержащие slog.LogValuer'ы
+	valuers []slog.Attr   // корневые атрибуты, содержащие slog.LogValuer'ы
 	groups  []string      // цепочка открытых групп
 	attrs   [][]slog.Attr // атрибуты открытых групп
-	mx      sync.Mutex    // мьютекс для безопасного совместного доступа к groups/attrs
+	mu      sync.Mutex    // мьютекс для безопасного совместного доступа
 	mws     []Middleware  // обёртки для метода Handle
 }
 
 // Убедиться, что *IdHandler реализует интерфейс slog.Handler
 var _ slog.Handler = (*IdHandler)(nil)
 
-// Создать новый Id-хендлер обертку для slog.Handler'а,
+// NewIdHandler создает новый Id-хендлер обертку для slog.Handler'а,
 // который позволяет добавлять в журнал дополнительные атрибуты
 // "goroutine", "logId" (на основе UUID) и "logSum" (при необходимости),
-// а также позволяет оборачивать метод Handle() заданого handler'а
+// а также позволяет оборачивать метод Handle() заданного handler'а
 // произвольной цепочной Middleware.
 //
 //	handler - оборачиваемый slog handler
 //	opts - опции Id-хендлера или nil
 //	sum - начальное значение контрольной суммы (обычно 0)
-//	mws - цепочка Middleware для оборачивания метода Hanlde()
+//	mws - цепочка Middleware для оборачивания метода Handle()
 func NewIdHandler(
 	handler slog.Handler, opts *IdOptions, sum uint16,
 	mws ...Middleware,
 ) *IdHandler {
+
 	// Optimization: avoid chains of idHandlers
 	if ih, ok := handler.(*IdHandler); ok {
 		handler = ih.handler
@@ -123,18 +123,21 @@ func (h *IdHandler) addIdAndSum(r *slog.Record) {
 	if h.opts.GoId { // добавить в журнал goroutine
 		var buf [64]byte // FIXME: magic size
 		n := runtime.Stack(buf[:], false)
-		idField := strings.Fields(strings.TrimPrefix(string(buf[:n]), "goroutine "))[0]
-		goroutine, err := strconv.Atoi(idField)
-		if err == nil {
-			r.AddAttrs(slog.Int(GoKey, goroutine))
+		if n != 0 {
+			idField := strings.Fields(strings.TrimPrefix(string(buf[:n]), "goroutine "))[0]
+			goroutine, err := strconv.Atoi(idField)
+			if err == nil {
+				r.AddAttrs(slog.Int(GoKey, goroutine))
+			}
 		}
 	}
 
 	var logSum uint16
 	if h.opts.LogId { // добавить в журнал logId
-		logId, _ := uuid.NewV7()
+		logId := uuid.NewV7()
 		if h.opts.AddSum {
-			logSum = h.sum.val ^ Checksum(h.withSum,
+			logSum = h.sum.val ^ Checksum(
+				h.withSum,
 				h.opts.SumFull, h.opts.SumTime, *r, logId)
 			if h.opts.SumChain {
 				h.sum.val = logSum
@@ -149,12 +152,14 @@ func (h *IdHandler) addIdAndSum(r *slog.Record) {
 				logId[15] = byte(logSum & 0xFF)
 				r.AddAttrs(slog.String(IdKey, logId.String()))
 			}
-		} else { // добаить в журнал только logId без logSum
+		} else { // добавить в журнал только logId без logSum
 			r.AddAttrs(slog.String(IdKey, logId.String()))
 		}
 	} else if h.opts.AddSum {
+
 		// Добавить в журнал только logSum
-		logSum = h.sum.val ^ Checksum(h.withSum,
+		logSum = h.sum.val ^ Checksum(
+			h.withSum,
 			h.opts.SumFull, h.opts.SumTime, *r, uuid.UUID{})
 		if h.opts.SumChain {
 			h.sum.val = logSum
@@ -163,7 +168,7 @@ func (h *IdHandler) addIdAndSum(r *slog.Record) {
 	}
 }
 
-// Добавить атрибуты в последнюю открытую группу.
+// attrsAdd добавляет атрибуты в последнюю открытую группу.
 // Перед этим копировать списки открытых групп, а для
 // последней открытой группы создать копию списка атрибутов.
 // Весьма магическая функция, требующая осмысления.
@@ -180,14 +185,15 @@ func attrsAdd(as [][]slog.Attr, attrs []slog.Attr) [][]slog.Attr {
 	return bs
 }
 
-// Создать атрибут с групповым значением из всех открытых групп
+// groupAttr создает атрибут с групповым значением из всех открытых групп
 func groupAttr(groups []string, attrs [][]slog.Attr) slog.Attr {
 	for ix := len(attrs) - 1; ix > 0; ix-- {
 		i := ix - 1
-		attrs[i] = append(attrs[i], slog.Attr{
-			Key:   groups[ix],
-			Value: slog.GroupValue(attrs[ix]...),
-		})
+		attrs[i] = append(
+			attrs[i], slog.Attr{
+				Key:   groups[ix],
+				Value: slog.GroupValue(attrs[ix]...),
+			})
 	}
 
 	return slog.Attr{
@@ -196,9 +202,9 @@ func groupAttr(groups []string, attrs [][]slog.Attr) slog.Attr {
 	}
 }
 
-// Применить цепочку middleware, если len(h.mws) != 0.
+// middleware применяет цепочку middleware, если len(h.mws) != 0.
 // Последним в цепочке может быть middleware для обогащения
-// журанал дополнительными атрибутами (goroutine, logId, logSum).
+// журнал дополнительными атрибутами (goroutine, logId, logSum).
 func (h *IdHandler) middleware(ctx context.Context, r slog.Record) error {
 	if len(h.mws) == 0 { // нет middleware
 		return h.handler.Handle(ctx, r)
@@ -212,18 +218,20 @@ func (h *IdHandler) middleware(ctx context.Context, r slog.Record) error {
 	return handle(ctx, r)
 }
 
-// Метод Handle() реализует интерфейс slog.Handler
+// Handle() является методом интерфейса slog.Handler
 func (h *IdHandler) Handle(ctx context.Context, r slog.Record) error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
 	if h.opts.SumChain {
-		// Захватить мьютек доступа к общей контрольной суммы до завершения вывода
-		h.sum.mx.Lock()
-		defer h.sum.mx.Unlock()
+
+		// Захватить мьютекс доступа к общей контрольной сумме до завершения вывода
+		h.sum.mu.Lock()
+		defer h.sum.mu.Unlock()
 	}
 
-	h.mx.Lock()
-	defer h.mx.Unlock()
-
 	if len(h.groups) == 0 && len(h.valuers) == 0 {
+
 		// Нет открытых групп, нет slog.LogValuer'ов.
 		// Обогатить существующую запись требуемыми полями
 		// (goroutine, logId, logSum).
@@ -236,17 +244,19 @@ func (h *IdHandler) Handle(ctx context.Context, r slog.Record) error {
 	// Создать новую запись
 	rNew := slog.NewRecord(r.Time, r.Level, r.Message, r.PC)
 
-	// Добавить в начало записи записи с slog.LogValuer'ами
+	// Добавить в начало записи атрибуты с slog.LogValuer'ами
 	if len(h.valuers) != 0 {
 		rNew.AddAttrs(h.valuers...)
 	}
 
 	if len(h.groups) == 0 /*&& len(h.valuers) != 0*/ {
+
 		// Добавить атрибуты из старой записи (r -> rNew)
-		r.Attrs(func(attr slog.Attr) bool {
-			rNew.AddAttrs(attr)
-			return true
-		})
+		r.Attrs(
+			func(attr slog.Attr) bool {
+				rNew.AddAttrs(attr)
+				return true
+			})
 
 		// Обогатить новую запись требуемыми полями (goroutine, logId, logSum)
 		h.addIdAndSum(&rNew)
@@ -257,10 +267,11 @@ func (h *IdHandler) Handle(ctx context.Context, r slog.Record) error {
 
 	// Получить список атрибутов из старой записи (r -> attrs)
 	attrs := make([]slog.Attr, 0, r.NumAttrs())
-	r.Attrs(func(attr slog.Attr) bool {
-		attrs = append(attrs, attr)
-		return true
-	})
+	r.Attrs(
+		func(attr slog.Attr) bool {
+			attrs = append(attrs, attr)
+			return true
+		})
 
 	// Добавить атрибуты из старой записи в атрибуты открытых групп
 	as := attrsAdd(h.attrs, attrs)
@@ -280,8 +291,8 @@ func (h *IdHandler) Handle(ctx context.Context, r slog.Record) error {
 
 // Метод WithAttrs() реализует интерфейс slog.Handler
 func (h *IdHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
-	h.mx.Lock()
-	defer h.mx.Unlock()
+	h.mu.Lock()
+	defer h.mu.Unlock()
 
 	// valuers - признак того, что в списке атрибутов найдено
 	// значение с "отложенным" вычислением (slog.LogValuer или FieldsProvider)
@@ -296,7 +307,8 @@ func (h *IdHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
 	} // for
 
 	if len(h.groups) == 0 && len(h.valuers) == 0 && !valuers {
-		// Нет открытых групп, нет slog.Valuer'ов
+
+		// Нет открытых групп, нет slog.LogValuer'ов
 		withSum := h.withSum
 		if h.opts.SumFull {
 			for _, attr := range attrs {
@@ -322,6 +334,7 @@ func (h *IdHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
 	if valuers || len(h.valuers) != 0 {
 		vs = append(vs, attrs...)
 	} else { // len(h.groups) != 0
+
 		// Добавить атрибуты в последнюю открытую группу
 		as = attrsAdd(as, attrs)
 	}
@@ -344,8 +357,8 @@ func (h *IdHandler) WithGroup(name string) slog.Handler {
 		return h
 	}
 
-	h.mx.Lock()
-	defer h.mx.Unlock()
+	h.mu.Lock()
+	defer h.mu.Unlock()
 
 	// Открыть новую группу (добавить пустой слайс атрибутов)
 	return &IdHandler{

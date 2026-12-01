@@ -7,7 +7,7 @@ import "sync"
 
 const (
 	bufferDefaultCap = 1 * 1024  // 1 KB
-	bufferMaxSize    = 16 * 1024 // 16 KB
+	bufferMaxSize    = 32 * 1024 // 32 KB
 )
 
 type buffer []byte
@@ -24,6 +24,7 @@ func newBuffer() *buffer {
 }
 
 func (b *buffer) Free() {
+
 	// To reduce peak allocation, return only smaller buffers to the pool
 	if cap(*b) <= bufferMaxSize {
 		*b = (*b)[:0]

@@ -1,0 +1,99 @@
+2026.12.01 [Вт] (модель AI-ассистент, pi) <AI/pi>
+ * ПУБЛИКАЦИЯ v3 (план 0001): репозиторий github.com/azorg/xlog приведён к
+   линии v3.3.1+ (Config/DefaultConfig/Validate, logx, stdlib uuid на
+   go1.27, кодогенерация api_generated.go). Модуль - /v3, go 1.27;
+   единственная внешняя зависимость - lumberjack. Импорты cssh/cnet
+   заменены на github.com/azorg/xlog/v3.
+ * ДОБАВЛЕНО (crc16): пакет перенесён из internal/crc16 в корень (crc16/),
+   doc.go с происхождением (порт sigurn/crc16, MIT); тесты алгоритмов
+   (эталонные Check) восстановлены, покрытие 100 %.
+ * ДОБАВЛЕНО (документация): SPEC.txt (требования A/L/C/E/H/W/R/K/G/V/Q/P/B/X),
+   TODO.txt (XL-0001..XL-0040), AGENTS.md, doc/CODING-STANDARD.txt (ред. 1),
+   doc/ai/ (README, plans/0001-0002 + PLANS-STATUS, bugs/README,
+   audit/0001-0003 + findings/0001-0011, quality/README).
+ * ИСПРАВЛЕНО (находка 0001): Env больше не применяет пустые/пробельные
+   значения LOG_* - контракт "не задано" соблюдён (lookupEnv).
+ * ИСПРАВЛЕНО (находка 0002): time-off имеет приоритет над time-format в
+   Tinted-хендлере; Env не затирает TimeFormat при LOG_TIME=off.
+ * ИСПРАВЛЕНО (находка 0003): DEFAULT_RATE_LIMIT_FLUSH_PERIOD_MS приведён к
+   5000 мс (как DefaultConfig и документация поля).
+ * ИСПРАВЛЕНО (находка 0004): ограничено число топиков RateLimiter
+   (DEFAULT_RATE_LIMIT_MAX_TOPICS=10000); сверх лимита запись выводится
+   без группировки, память не растёт.
+ * ИСПРАВЛЕНО (находка 0005, утечка секретов): NewMiddlewareNoPasswd без
+   аргументов ничего не скрывал. Добавлен DefaultPasswdKeys
+   (password/passwd/pwd/secret/token), сравнение ключей без учёта регистра.
+ * ИСПРАВЛЕНО (находка 0006): диагностика библиотеки идёт через публичный
+   DiagWriter (по умолчанию os.Stderr), а не жёстко в os.Stderr.
+ * ИСПРАВЛЕНО (находка 0007): tint не обрезает значение на невалидном
+   UTF-8 (замена на U+FFFD, хвост сохраняется).
+ * ИСПРАВЛЕНО (находка 0008): SetDefault(nil) игнорируется - Current()
+   всегда рабочий.
+ * ИСПРАВЛЕНО (находка 0011): удалён мусорный файл logx/ctxfields.go_removed.
+ * ИЗМЕНЕНО (config.go): сняты устаревшие doc-теги полей Config (36 шт.) -
+   описание осталось в комментариях; комментарии YAML генерируются
+   средствами yconf у потребителей.
+ * ИЗМЕНЕНО (middleware.go): цепочка middleware собирается один раз в
+   конструкторе (MiddlewareHandler), а не на каждую запись.
+ * ТЕСТЫ: regress_test.go (10 регрессов на находки), api_extra_test.go
+   (14 тестов API: DefaultConfig, OriginalConfig, NewLog, NewStdHandler,
+   FromSlog/Slog, NewNop, helpers, NewLineWriter, NewMultiWriter, IdHandler,
+   NoPasswd, Sprint, Version). Покрытие: корень 92.7 %, logx 97.0 %,
+   signal 97.2 %, crc16 100 %, итого 86.9 %.
+ * СБОРКА: Makefile - цель test печатает покрытие по пакетам и итоговое,
+   пишет test-cover.html; добавлены test-race и cover; clean чистит
+   logs/, log/, профили. .gitignore: logs/, log/, *.log, артефакты
+   покрытия.
+ * ПРАВИЛО (маркеры): "// File:"/"// EOF:" - только в исходники; из всех
+   документов маркеры EOF удалены (SPEC/TODO/doc/ai). Зафиксировано в
+   AGENTS.md и doc/CODING-STANDARD.txt.
+ * ПРИНЯТ РИСК (находка 0009): signal выполняет работу в init()
+   (подписка, горутина, запись в stderr) - несовместимое изменение
+   отложено до v4 (TODO XL-0017).
+ * ОТКРЫТО: xlogscan без тестов (находка 0010, XL-0018), fuzz (XL-0014),
+   паритет env/flags (XL-0013), экранирование ANSI в color-режиме.
+
+2026.12.01 [Вт] (модель AI-ассистент, pi) <AI/pi>
+ * ДОКУМЕНТИРОВАНО (TD-062/TD-063): гигиена маркеров Go-файлов - маркер
+   `// EOF:` приведён к концу файла с верным именем. Код и поведение не
+   менялись. Файлы: cmd/xlogscan/doc.go, logx/generate.go.
+
+2026.12.01 [Вт] (модель AI-ассистент, pi) <AI/pi>
+ * ДОКУМЕНТИРОВАНО (TD-062/TD-063): гигиена маркеров Go-файлов - маркер
+   `// EOF:` добавлен (92 файла) или приведён к концу файла с верным
+   именем (34 файла). Код и поведение не менялись. Файлы: generate.go,
+   stringtobool.go.
+
+2026.11.02 (ПН)
+ * ТЕСТЫ: добавлены unit-тесты всех уровней/глобальных функций,
+   writers, env/flags, checksum (включая Verify), tint, handler,
+   IdHandler, Fields и Middleware; покрытие 90.1%.
+
+2026.10.24 [СБ] (модель deepseek-v4.1-flash, opencode)
+ * ДОБАВЛЕНО: yaml-теги (kebab-case) для всех полей Config,
+   RateLimitConfig и RotateConfig - xlog.Config можно использовать как
+   раздел logging в YAML-конфигурации приложений (csshd.yaml).
+   JSON-теги не изменены.
+
+2026.10.22 [ЧТ] (модель deepseek-v4.1-flash, opencode)
+ * ИСПРАВЛЕНО: test.sh переходит в каталог пакета, поэтому запускается
+   из произвольного каталога.
+
+2026.10.20 [ВТ] (модель deepseek-v4.1-flash, opencode)
+ * ИСПРАВЛЕНО (0040/F4): logWriter.Write возвращает ошибку handler'а
+   (io.Writer-контракт); в middleware ошибки дополнительных журналов
+   игнорируются явно с комментарием.
+
+2026.10.16 [ПТ] (модель deepseek-v4.1-flash, opencode)
+ * ИСПРАВЛЕНО: signal/signal_windows.go импортировал устаревший путь
+   устаревший путь пакета xlog (модуль называется cssh) - Windows-сборка
+   cmd/cssh падала. Заменено на "cssh/pkg/xlog".
+
+2026.10.03 (СБ)
+ * МИГРАЦИЯ (doc/ai/14): checksum.go, idhandler.go и cmd/xlogscan/scan.go
+  переведены с github.com/google/uuid на стандартный uuid (go1.27).
+ * uuid.Nil (переменная) -> uuid.Nil() (функция) в 5 местах.
+ * idhandler.go: удалён мёртвый fallback "logId = uuid.UUID{}" на случай
+  ошибки генерации - в std NewV7 ошибку не возвращает. Идентификатор
+  каждой записи журнала генерируется так же, CRC/checksum не изменились
+  (сравнение с uuid.Nil() даёт тот же результат, что с nil-константой).

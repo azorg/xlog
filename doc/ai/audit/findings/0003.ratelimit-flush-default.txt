@@ -1,0 +1,13 @@
+Находка 0003: расхождение умолчания RateLimiter
+Файл: ratelimit.go (DEFAULT_RATE_LIMIT_FLUSH_PERIOD_MS),
+      defaults.go (DefaultConfig), config.go (doc-комментарий)
+Severity: Low. Статус: исправлено 2026.12.01.
+
+Проявление: константа 3000 мс, DefaultConfig 5000 мс, комментарий
+поля 5000 мс - разные значения для одного умолчания.
+
+Первопричина: значение меняли в DefaultConfig, константу забыли.
+
+Исправление: константа = 5000. Тест:
+Test_RateLimit_DefaultFlushPeriodMatchesConfig (проверяет все три
+параметра против констант).

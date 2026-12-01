@@ -1,0 +1,48 @@
+План 0001. Публикация линии v3 и приведение репозитория в порядок
+Файл: doc/ai/plans/0001.plan-publication.txt
+Дата: 2026.12.01. Автор: AI-ассистент (pi). Статус: выполнен.
+
+1. Контекст
+
+   Код xlog развивался в копиях проектов cnet и clear-ssh (pkg/xlog);
+   на GitHub оставалась линия v2 (v2.0.7/2.0.8). Локальные копии уже
+   v3.3.1: Config/DefaultConfig, logx, stdlib uuid, go1.27, внутренний
+   crc16, расширенные тесты.
+
+2. Цель и критерий приёмки
+
+   Единственный источник истины - github.com/azorg/xlog с модулем /v3;
+   `go build ./...`, `go vet ./...`, `go test -race ./...` зелёные;
+   документация проекта (SPEC, AGENTS, CODING-STANDARD, TODO, doc/ai)
+   на месте; потребители могут подключить модуль.
+
+3. Пакеты
+
+   - корень xlog: импорты cssh/cnet -> github.com/azorg/xlog/v3;
+     go.mod (module /v3, go 1.27, lumberjack); Makefile (PRJ, покрытие).
+   - crc16: перенос internal/crc16 -> crc16 (публичный), doc.go.
+   - logx, signal, cmd/xlogscan: копии из clear-ssh, адаптация импортов.
+   - документация: SPEC.txt, TODO.txt, AGENTS.md, doc/CODING-STANDARD.txt,
+     doc/ai/** - новые.
+
+4. Шаги
+
+   1) Клонировать репозиторий, заменить дерево на v3 из clear-ssh.
+   2) Исправить импорты, добавить crc16 и go.mod/go.sum.
+   3) Проверить build/vet/test; зафиксировать базовое покрытие.
+   4) Написать SPEC/TODO/AGENTS/CODING-STANDARD и doc/ai.
+   5) Коммит, тег, публикация.
+
+5. Тесты и доказательства
+
+   go build ./...; go vet ./...; gofmt -l; make test (покрытие);
+   go test -race -count=1 ./...; git status чистый.
+
+6. Риски
+
+   Потребители cnet/clear-ssh пока используют копии - расхождение
+   фиксируется (TODO XL-0022: миграция на модуль).
+
+7. Статус
+
+   Выполнен 2026.12.01. Дальнейшие работы - 0002 (аудит/тесты).

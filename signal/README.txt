@@ -1,4 +1,4 @@
-package signal // import "clog/signal"
+package signal // import "github.com/azorg/xlog/v3/signal"
 
 Package signal implement some signal bridge to channels. File: "signal.go"
 

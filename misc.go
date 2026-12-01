@@ -1,4 +1,5 @@
 // File: "misc.go"
+//go:build go1.27
 
 package xlog
 
@@ -6,12 +7,10 @@ import (
 	"fmt"
 	"io/fs"
 	"log/slog" // go>=1.21
-	"os"
 	"path/filepath"
 	"runtime"
 	"strconv"
 	"strings"
-	// FIXME: "golang.org/x/exp/slog" // экспериментальный пакет для go=1.20 только
 )
 
 // removeGoExt обрезает расширение ".go" из имени файла
@@ -24,11 +23,11 @@ func removeGoExt(file string) string {
 
 // cropFuncName укорачивает специальным образом имя функции
 func cropFuncName(function string) string {
-	_, f := filepath.Split(function)
-	parts := strings.Split(f, ".")
-	if len(parts) == 0 {
+	if function == "" {
 		return ""
 	}
+	_, f := filepath.Split(function)
+	parts := strings.Split(f, ".")
 	if len(parts) == 1 {
 		return parts[0]
 	}
@@ -64,7 +63,9 @@ func fileMode(mode string) fs.FileMode {
 	}
 	perm, err := strconv.ParseInt(mode, 8, 10)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "ERROR: bad logfile mode='%s'; set mode=0%03o\n",
+		fmt.Fprintf(
+			DiagWriter,
+			"ERROR: bad logfile mode='%s'; set mode=0%03o\n",
 			mode, FileModeOnError)
 		return FileModeOnError
 	}

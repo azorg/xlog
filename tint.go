@@ -1,4 +1,5 @@
 // File: "tint.go"
+//go:build go1.27
 
 package xlog
 
@@ -18,14 +19,17 @@ import (
 	"time"
 	"unicode"
 	"unicode/utf8"
-	// FIXME: "golang.org/x/exp/slog" // экспериментальный пакет для go=1.20 только
 )
 
 // Символ перевода строки
 const newLineChar = '\n'
 
-// Структура конфигурации для создания TintHandler'а
+// Добавлять ещё и перевод строки "\r"
+const lineFeed = "" // "\r"
+
+// TintOptions - структура конфигурации для создания TintHandler'а
 type TintOptions struct {
+
 	// Управление уровнем журналирования
 	// (по умолчанию DefaultLevel=slog.LevelInfo).
 	// Сообщения ниже заданного уровня не выводятся в журнал.
@@ -61,9 +65,8 @@ type TintOptions struct {
 	ReplaceAttr func(groups []string, attr slog.Attr) slog.Attr
 }
 
-// Структура данных TintHandler, соответствующего интерфейсу slog.Handler.
 // TintHandler - это минималистский slog.Handler с подсветкой на основе
-// исходников с "github.com/lmittmann/tint"
+// исходных текстов "github.com/lmittmann/tint"
 // (https://github.com/lmittmann/tint/blob/main/handler.go).
 //
 // Особенности исходного проекта:
@@ -72,8 +75,8 @@ type TintOptions struct {
 //   - компактный выходной формат схож с zerolog.ConsoleWriter и slog.TextHandler
 //   - "тонирование" меток и ключей атрибутов
 //   - подсветка ошибок
-//   - всю подсветку на основе ANSII символов можно отключить
-//   - поддержка `ReplaceAtt` как у slog.TextHandler/slog.JSONHandler
+//   - всю подсветку на основе ANSI символов можно отключить
+//   - поддержка `ReplaceAttr` как у slog.TextHandler/slog.JSONHandler
 //
 // Что изменено в рамках данного проекта:
 //   - упрощена подкраска ошибок
@@ -109,7 +112,7 @@ type TintHandler struct {
 // Убедиться, что *TintHandler реализует интерфейс slog.Handler
 var _ slog.Handler = (*TintHandler)(nil)
 
-// Создать новый Tinted хендлер, соответствующий slog.Handler'у
+// NewTintHandler создает новый Tinted хендлер
 func NewTintHandler(w io.Writer, opts *TintOptions) *TintHandler {
 	h := &TintHandler{
 		w:          w,
@@ -160,16 +163,11 @@ func (h *TintHandler) clone() *TintHandler {
 	}
 }
 
-// Метод Enabled() реализует интерфейс slog.Handler
-func (h *TintHandler) Enabled(_ context.Context, level slog.Level) bool {
-	return level >= h.level.Level()
-}
+// format готовит текстовый буфер для записи в журнал
+func (h *TintHandler) format(r slog.Record) *buffer {
 
-// Подготовить текстовый буфер для записи в журнал
-func (h *TintHandler) format(r slog.Record) []byte {
-	// Сформировать буфер "sync pool"
+	// Взять буфер из sync.Pool
 	buf := newBuffer()
-	defer buf.Free()
 
 	rep := h.replaceAttr
 
@@ -243,47 +241,61 @@ func (h *TintHandler) format(r slog.Record) []byte {
 	}
 
 	// Записать атрибуты сообщения
-	r.Attrs(func(attr slog.Attr) bool {
-		h.appendAttr(buf, attr, h.groupPrefix, h.groups)
-		return true
-	})
+	r.Attrs(
+		func(attr slog.Attr) bool {
+			h.appendAttr(buf, attr, h.groupPrefix, h.groups)
+			return true
+		})
 
-	return *buf
+	return buf
 }
 
-// Форматировать slog запись в строку (только для экспериментов).
-// Данный метод не требуется для реализации интерфейса slog.Handler.
-// FIXME: Удалить данный артефакт.
-func (h *TintHandler) formatToString(r slog.Record) string {
+// FormatString производит форматирование записи журнала в простую строку.
+// Данный метод не требуется для реализации интерфейса slog.Handler
+// и является дополнительной функцией.
+func (h *TintHandler) FormatString(r slog.Record) string {
 	buf := h.format(r)
+	defer buf.Free()
 
-	size := len(buf)
+	size := len(*buf)
 	if size == 0 {
 		return ""
 	}
 
 	// Исключить последний пробел
-	return string(buf[:size-1])
+	return string((*buf)[:size-1])
 }
 
-// Метод Handle() реализует интерфейс slog.Handler
+// Enabled - метод интерфейса slog.Handler
+func (h *TintHandler) Enabled(_ context.Context, level slog.Level) bool {
+	return level >= h.level.Level()
+}
+
+// Handle() - метод интерфейса slog.Handler
 func (h *TintHandler) Handle(ctx context.Context, r slog.Record) error {
 	buf := h.format(r)
-	if len(buf) == 0 {
+	defer buf.Free()
+
+	if len(*buf) == 0 {
 		return nil
 	}
 
 	// Заменить последний пробел на символ перевода строки
-	buf[len(buf)-1] = newLineChar
+	(*buf)[len(*buf)-1] = newLineChar
+
+	// Добавить в конец строки \r для отображения журнала в raw терминалах
+	if lineFeed != "" {
+		buf.WriteString(lineFeed)
+	}
 
 	// Произвести запись буфера в выходной канал/файл
 	h.mu.Lock()
-	_, err := h.w.Write(buf)
+	_, err := h.w.Write(*buf)
 	h.mu.Unlock()
 	return err
 }
 
-// Метод WithAttrs() реализует интерфейс slog.Handler
+// WithAttrs - метод интерфейса slog.Handler
 func (h *TintHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
 	if len(attrs) == 0 {
 		return h
@@ -301,7 +313,7 @@ func (h *TintHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
 	return h2
 }
 
-// Метод WithGroup() реализует интерфейс slog.Handler
+// WithGroup - метод интерфейса slog.Handler
 func (h *TintHandler) WithGroup(name string) slog.Handler {
 	if name == "" {
 		return h
@@ -348,13 +360,13 @@ func (h *TintHandler) appendTime(buf *buffer, t time.Time) {
 // appendLevel добавляет метку уровня журналирования в буфер
 func (h *TintHandler) appendLevel(buf *buffer, level slog.Level) {
 	if h.noColor {
-		buf.WriteString(LevelToLabel(level))
+		buf.WriteString(Level(level).String())
 	} else {
-		buf.WriteString(LevelToColorLabel(level))
+		buf.WriteString(TintLevel(level).String())
 	}
 }
 
-// appensSource добавляет ссылку на исходный текст в буфер (файл:строка)
+// appendSource добавляет ссылку на исходный текст в буфер (файл:строка)
 func (h *TintHandler) appendSource(buf *buffer, src *slog.Source) {
 	if !h.noColor {
 		buf.WriteString(ansiSource)
@@ -381,6 +393,7 @@ func (h *TintHandler) appendAttr(buf *buffer, attr slog.Attr,
 	}
 
 	if attr.Value.Kind() == slog.KindGroup {
+
 		// Append group
 		if attr.Key != "" {
 			groupsPrefix += attr.Key + "."
@@ -393,6 +406,7 @@ func (h *TintHandler) appendAttr(buf *buffer, attr slog.Attr,
 	}
 
 	if err, ok := attr.Value.Any().(error); err != nil && ok {
+
 		// Append error
 		h.appendError(buf, attr.Key, err, groupsPrefix)
 		buf.WriteByte(' ')
@@ -404,7 +418,7 @@ func (h *TintHandler) appendAttr(buf *buffer, attr slog.Attr,
 	buf.WriteByte(' ')
 }
 
-// apendKey добавляет "ключ=" в буфер
+// appendKey добавляет "ключ=" в буфер
 func (h *TintHandler) appendKey(buf *buffer, key, groups string) {
 	buf.WriteStringIf(!h.noColor, ansiKey)
 	appendString(buf, groups+key, true, !h.noColor)
@@ -422,21 +436,26 @@ func (h *TintHandler) appendValue(buf *buffer, v slog.Value, quote bool) {
 	case slog.KindUint64:
 		*buf = strconv.AppendUint(*buf, v.Uint64(), 10)
 	case slog.KindFloat64:
+
 		//*buf = strconv.AppendFloat(*buf, v.Float64(), 'g', -1, 64) // так плохо
 		// Небольшое улучшение представления чисел с плавающей точкой в журнале
-		data, _ := json.Marshal(v.Float64())
-		*buf = append(*buf, data...)
+		if data, err := json.Marshal(v.Float64()); err == nil {
+			*buf = append(*buf, data...)
+		}
 	case slog.KindBool:
 		*buf = strconv.AppendBool(*buf, v.Bool())
 	case slog.KindDuration:
 		appendString(buf, v.Duration().String(), quote, !h.noColor)
 	case slog.KindTime:
+
 		//appendString(buf, v.Time().String(), quote, !h.noColor) // так плохо
 		appendString(buf, v.Time().Format(time.RFC3339Nano), quote, !h.noColor) // как в JSON
 	case slog.KindAny:
 		defer func() {
+
 			// Copied from log/slog/handler.go.
 			if r := recover(); r != nil {
+
 				// If it panics with a nil pointer, the most likely cases are
 				// an encoding.TextMarshaler or error fails to guard against nil,
 				// in which case "<nil>" seems to be the feasible choice.
@@ -473,7 +492,7 @@ func (h *TintHandler) appendValue(buf *buffer, v slog.Value, quote bool) {
 	}
 }
 
-// appendError добавляет "err=..." в буффер
+// appendError добавляет "err=..." в буфер
 func (h *TintHandler) appendError(buf *buffer, key string, err error, groupsPrefix string) {
 	buf.WriteStringIf(!h.noColor, ansiErrKey)
 	appendString(buf, groupsPrefix+key, true, !h.noColor)
@@ -486,18 +505,20 @@ func (h *TintHandler) appendError(buf *buffer, key string, err error, groupsPref
 // appendString добавляет строку, при необходимости в кавычках в буфер
 func appendString(buf *buffer, s string, quote, color bool) {
 	if quote && !color {
+
 		// Trim ANSI escape sequences
 		var inEscape bool
-		s = cut(s, func(r rune) bool {
-			if r == ansiEsc {
-				inEscape = true
-			} else if inEscape && unicode.IsLetter(r) {
-				inEscape = false
-				return true
-			}
+		s = cut(
+			s, func(r rune) bool {
+				if r == ansiEsc {
+					inEscape = true
+				} else if inEscape && unicode.IsLetter(r) {
+					inEscape = false
+					return true
+				}
 
-			return inEscape
-		})
+				return inEscape
+			})
 	}
 
 	quote = quote && needsQuoting(s)
@@ -517,8 +538,12 @@ func cut(s string, f func(r rune) bool) string {
 	var res []rune
 	for i := 0; i < len(s); {
 		r, size := utf8.DecodeRuneInString(s[i:])
-		if r == utf8.RuneError {
-			break
+		if r == utf8.RuneError && size == 1 {
+			// Некорректный UTF-8: заменить байт на U+FFFD и продолжить,
+			// а не обрезать значение (иначе теряется хвост строки).
+			res = append(res, utf8.RuneError)
+			i++
+			continue
 		}
 		if !f(r) {
 			res = append(res, r)
@@ -528,7 +553,7 @@ func cut(s string, f func(r rune) bool) string {
 	return string(res)
 }
 
-// needsQuoting проверят нужно ли экранировать строку кавычками.
+// needsQuoting проверяет нужно ли экранировать строку кавычками.
 // Скопировано из log/slog/text_handler.go (ранее была более простая версия).
 func needsQuoting(s string) bool {
 	if len(s) == 0 {
@@ -537,6 +562,7 @@ func needsQuoting(s string) bool {
 	for i := 0; i < len(s); {
 		b := s[i]
 		if b < utf8.RuneSelf {
+
 			// Quote anything except a backslash that would need quoting in a
 			// JSON string, as well as space and '='
 			if b != '\\' && (b == ' ' || b == '=' || !safeSet[b]) {

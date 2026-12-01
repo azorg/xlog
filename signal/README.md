@@ -3,7 +3,7 @@
 # signal
 
 ```go
-import "clog/signal"
+import "github.com/azorg/xlog/v3/signal"
 ```
 
 Package signal implement some signal bridge to channels. File: "signal.go"
@@ -39,7 +39,7 @@ var (
 ```
 
 <a name="Wait"></a>
-## func [Wait](<https://gitlab.clearwayintegration.com/go/clog/blob/main/signal/signal_wait.go#L12>)
+## func [Wait](<https://github.com/azorg/xlog/blob/main/signal/signal_wait.go#L12>)
 
 ```go
 func Wait() bool
@@ -48,7 +48,7 @@ func Wait() bool
 Debug wait
 
 <a name="None"></a>
-## type [None](<https://gitlab.clearwayintegration.com/go/clog/blob/main/signal/signal.go#L7>)
+## type [None](<https://github.com/azorg/xlog/blob/main/signal/signal.go#L7>)
 
 
 

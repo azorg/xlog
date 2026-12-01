@@ -28,4 +28,4 @@ func Wait() bool {
 	return false
 }
 
-// EOF: "signal.go"
+// EOF: "signal_wait.go"

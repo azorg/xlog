@@ -7,58 +7,47 @@ import (
 	"time"
 )
 
-// Форматы временной метки для TintHanler'а
+// Форматы временной метки для TintHandler'а
 const (
 	// Метка времени как у стандартного логгера в Go
 	StdTime  = "2006/01/02 15:04:05"
 	DateTime = time.DateTime // "2006-01-02 15:04:05"
-
 	// Стандартная метка времени с миллисекундами
 	StdTimeMilli  = "2006/01/02 15:04:05.999"
 	DateTimeMilli = "2006-01-02 15:04:05.999"
-
 	// Стандартная метка времени с микросекундами
 	StdTimeMicro  = "2006/01/02 15:04:05.999999"
 	DateTimeMicro = "2006-01-02 15:04:05.999999"
-
 	// Формат RFC3339 с наносекундами (slog.TextHandler использует по умолчанию)
 	RFC3339Nano = time.RFC3339Nano // "2006-01-02T15:04:05.999999999Z07:00"
-
 	// Формат RFC3339 с микросекундами
 	RFC3339Micro = "2006-01-02T15:04:05.999999Z07:00"
-
 	// Формат RFC3339 с миллисекундами
 	RFC3339Milli = "2006-01-02T15:04:05.999Z07:00"
-
 	// Только время с миллисекундами
 	TimeOnlyMilli = "15:04:05.999"
-
 	// Только время с микросекундами
 	TimeOnlyMicro = "15:04:05.999999"
-
 	// Формат простых цифровых часов (по аналогии с time.Kitchen)
 	Office = "15:04"
-
 	// Форматы времени дата+время без пробелов (с долями секунд)
 	File    = "2006-01-02_15.04.05"
 	Home    = "2006-01-02_15.04.05.9"
 	Lab     = "2006-01-02_15.04.05.999"
 	Science = "2006-01-02_15.04.05.999999"
 	Space   = "2006-01-02_15.04.05.999999999"
-
 	// Формат по умолчанию (с миллисекундами)
 	defaultTime = StdTimeMilli
-
 	// Формат по умолчанию (с микросекундами)
 	defaultTimeMicro = StdTimeMicro
-
 	// Метка времени отключена
 	timeOff = ""
 )
 
 // Таблица идентификаторов (псевдонимов) форматов временных меток
-// используемых для настройки TintHanler'а
+// используемых для настройки TintHandler'а
 var timeFormats = map[string]string{
+
 	// Стандартные форматы из библиотеки Go начиная с версии go1.20
 	"Layout":        time.Layout,      // "01/02 03:04:05PM '06 -0700"
 	"ANSIC":         time.ANSIC,       // "Mon Jan _2 15:04:05 2006"
@@ -91,7 +80,7 @@ var timeFormats = map[string]string{
 	"TimeOnlyMicro": TimeOnlyMicro, // "15:04:05.999999"
 	"TimeOnlyMilli": TimeOnlyMilli, // "15:04:05.999"
 	"Default":       StdTimeMilli,  // "2006/01/02 15:04:05.999"
-	"DefaultMicro":  StdTimeMicro,  // "2006/01/02 15:04:05.999999
+	"DefaultMicro":  StdTimeMicro,  // "2006/01/02 15:04:05.999999"
 	"File":          File,          // "2006-01-02_15.04.05"
 	"Office":        Office,        // "15:04" по аналогии с "Kitchen" в Go
 	"Home":          Home,          // "2006-01-02_15.04.05.9"
@@ -158,7 +147,7 @@ func init() {
 //	"TimeOnlyMicro": TimeOnlyMicro  "15:04:05.999999"
 //	"TimeOnlyMilli": TimeOnlyMilli  "15:04:05.999"
 //	"Default":       StdTimeMilli   "2006/01/02 15:04:05.999"
-//	"DefaultMicro":  StdTimeMicro   "2006/01/02 15:04:05.999999
+//	"DefaultMicro":  StdTimeMicro   "2006/01/02 15:04:05.999999"
 //	"File":          File           "2006-01-02_15.04.05"
 //	"Office":        Office         "15:04" по аналогии с "Kitchen" в Go
 //	"Home":          Home           "2006-01-02_15.04.05.9"

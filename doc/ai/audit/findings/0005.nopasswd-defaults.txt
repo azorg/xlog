@@ -1,0 +1,13 @@
+Находка 0005: NewMiddlewareNoPasswd() без аргументов не скрывает пароли
+Файл: middleware.go, NewMiddlewareNoPasswd()
+Severity: High (утечка секретов в журнал).
+Статус: исправлено 2026.12.01.
+
+Проявление: вызов без ключей (самый вероятный способ использования)
+создавал пустой набор ключей, и middleware пропускал "password=s3cr3t".
+
+Первопричина: отсутствие списка ключей по умолчанию.
+
+Исправление: DefaultPasswdKeys (password, passwd, pwd, secret, token),
+сравнение ключей без учёта регистра. Тесты:
+Test_NewMiddlewareNoPasswd_HidesSecret, ..._CustomKeys.

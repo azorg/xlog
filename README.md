@@ -3,18 +3,16 @@
 # xlog
 
 ```go
-import "github.com/azorg/xlog/v2"
+import "github.com/azorg/xlog/v3"
 ```
-
-### X Logger
 
 xlog \- пакет реализует средства настройки \*slog.Logger из стандартного пакета "log/slog".
 
-Пакет предоставляет возможности настройки логгера на основе структуры конфигурации Conf. Имеется возможность управления уровнем логирования в процессе выполнения программы. Встроена поддержка ротации файлов журналов. Имеется возможность одновременно вывода журналов в канал \(stdout/stderr\), в файл и в кастомный io.Writer при необходимости. Добавлены дополнительные уровни логирования и для них установлены метки \(trace/notice/crit и т.п.\). Имеется возможность выбора нескольких хендлеров \(Text/JSON\). Есть опции управления видом журнала \(в т.ч. форматом\) метки времени. Имеется возможность встраивания т.н. middleware для реализации различных "хуков", "фильтров".
+Пакет предоставляет возможности настройки логгера на основе структуры конфигурации Config. Имеется возможность управления уровнем логирования в процессе выполнения программы. Встроена поддержка ротации файлов журналов. Имеется возможность одновременно вывода журналов в канал \(stdout/stderr\), в файл и в кастомный io.Writer при необходимости. Добавлены дополнительные уровни логирования и для них установлены метки \(trace/notice/crit и т.п.\). Имеется возможность выбора нескольких хендлеров \(Text/JSON\). Есть опции управления видом журнала \(в т.ч. форматом\) метки времени. Имеется возможность встраивания т.н. middleware для реализации различных "хуков", "фильтров".
 
 Есть возможность дополнения каждого сообщения в журнале специальным UUID идентификатором содержащем монотонное время и контрольную сумму.
 
-Используемый пакет "log/slog" включен в стандартную поставку Go начиная с версии go1.21. Для использования с go1.20 может использоваться экспериментальный пакет "golang.org/x/exp/slog".
+Используемый пакет "log/slog" включен в стандартную поставку Go начиная с версии go1.21. Для использования с go1.20 может использоваться экспериментальный пакет "golang.org/x/exp/slog" \(потребуется миграция\).
 
 Для реализации ротации файлов журналов используется пакет "gopkg.in/natefinch/lumberjack.v2".
 
@@ -22,7 +20,7 @@ xlog \- пакет реализует средства настройки \*slog
 
 В ряде случаев из всего пакета может быть полезна только одна функция Setup\(\), которая на основе структуры конфигурации может настроить нужное поведение глобального стандартного Go логгера "log" и структурного логгера "slog".
 
-Для настройки логгера логгера в перую очередь нужно обратить внимание на фабрику New\(\), которая на основе заданной структуры конфигурации возвращает указатель на структуру \*Logger, которая в свою очередь содержит указатель \*slog.Logger, переменную slog.LevelVar и интерфейс Writer. Последние два поля могут использоваться для изменения уровня логирования во время выполнения программы и принудительной ротации логов соответственно.
+Для настройки логгера в перую очередь нужно обратить внимание на фабрику New\(\), которая на основе заданной структуры конфигурации возвращает указатель на структуру \*Logger, которая в свою очередь содержит указатель \*slog.Logger, переменную slog.LevelVar и интерфейс Writer. Последние два поля могут использоваться для изменения уровня логирования во время выполнения программы и принудительной ротации логов соответственно.
 
 Для создания логгеров с направлением журнала в заданный io.Writer может использоваться фабрика NewWithWriter\(\) или NewEx\(\).
 
@@ -32,9 +30,9 @@ xlog \- пакет реализует средства настройки \*slog
 
 Пакет xlog реализует расширение "фронтенда" в виде структуры xlog.Logger и её методов. Реализованы дополнительные "сахарные" методы вроде Trace или Debugf. В тоже время может использоваться "канонический фронтенд" slog и использование "сахарных" методов не обязательно.
 
-Пакет xlog обеспечивает гибкую настройку hanlder'ов c требуемыми обертками и Middleware. Кроме форматов стандартного, Text и JSON hendler'а возможно использование "человеческого" хендлера с простым текстовым выводом \(TintHandler\) в т.ч. с ANSI подкраской вывода.
+Пакет xlog обеспечивает гибкую настройку handler'ов с требуемыми обертками и Middleware. Кроме форматов стандартного, Text и JSON handler'а возможно использование "человеческого" хендлера с простым текстовым выводом \(TintHandler\) в т.ч. с ANSI подкраской вывода.
 
-Дополнительно API xlog позволяет направлять журнал сразу по нескольким направлениям \(например в канал stderr и в заданный файл с ротацией\). Для подробностей см. интерфейс Writer и функции его формирования. Имеется возможность отправки данных журнала по произвольному числу направлений \(см. MiltiWtiter\).
+Дополнительно API xlog позволяет направлять журнал сразу по нескольким направлениям \(например в канал stderr и в заданный файл с ротацией\). Для подробностей см. интерфейс Writer и функции его формирования. Имеется возможность отправки данных журнала по произвольному числу направлений \(см. MultiWriter\).
 
 Как при создании Handler'ов, так и при создании Logger'а может быть задана цепочка Middleware, которая позволяет оборачивать функцию Handle используемого Handler'а.
 
@@ -42,15 +40,15 @@ xlog \- пакет реализует средства настройки \*slog
 
 ```
 // Заполнить структуру конфигурации
-conf := xlog.Conf{
+cfg := xlog.Config{
   Level: "info",
 }
 
 // Обогатить структуру конфигурации переменными окружения
-xlog.Env(&conf)
+xlog.Env(&cfg)
 
 // Настроить все глобальные логгеры однотипно
-xlog.Setup(conf)
+xlog.Setup(cfg)
 
 // Обновить уровень логирования глобального логгера
 xlog.SetLevel(slog.LevelDebug)
@@ -65,16 +63,16 @@ log.Print("legacy logger")
 ### Сценарий использования xlog с обработкой переменных окружения и опций командной строки
 
 ```
-opt := xlog.NewOpt()  // создать набор опций (*xlog.Opt)
-conf := xlog.Conf{}   // подготовить структуру конфигурации xlog
-flag.Parse()          // обогатить opt из опций командной строки
-opt.UpdateConf(&conf) // обогатить conf опциями командной строки
+logFlags := xlog.NewFlags()  // создать набор опций (*xlog.Flags)
+logCfg := xlog.Config{}      // подготовить структуру конфигурации логгера
+flag.Parse()                 // обогатить logFlags из опций командной строки
+logFlags.UpdateConf(&logCfg) // обогатить logCfg опциями командной строки
 
-log := xlog.New(conf) // создать X-logger (*xlog.Logger)
-logger := log.Logger  // получить указатель на *slog.Logger
+log := xlog.New(logCfg) // создать логгер (*xlog.Logger)
+logger := log.Logger    // получить указатель на *slog.Logger
 
 log.Notice("Привет, XLog", "version", "1.0.0")
-mylog := logger.With("app", "helloworld")
+mylog := log.With("app", "helloworld")
 mylog.Info("application started")
 
 userLoginInfo := xlog.Fields{
@@ -90,7 +88,7 @@ mylog.Debug("user login", "userLoginInfo", userLoginInfo)
 
 X\-logger \(\`\*xlog.Logger\`\) может быть преобразован в \`\*slog.Logger\` с помощью метода Slog\(\) или просто доступа к полю Logger.
 
-Обратное преобразование тоже возможно с помощью функции NewFromSlog\(\). При этом для логгера будут доступны "сахарные" методы типа Debugf\(\), Notice\(\), Log\(\), но изменить уровень логирования "на лету" с помощью Leveler'а или вызвать принудительную ротацию уже не получиться.
+Обратное преобразование тоже возможно с помощью функции FromSlog\(\). При этом для логгера будут доступны "сахарные" методы типа Debugf\(\), Notice\(\), Log\(\), но изменить уровень логирования "на лету" с помощью Leveler'а или вызвать принудительную ротацию уже не получится.
 
 ### Перенаправление журналов в произвольные каналы
 
@@ -106,17 +104,17 @@ X\-logger \(\`\*xlog.Logger\`\) может быть преобразован в 
 
 ### Middleware
 
-Имеется тип Middleware и тип методов MiddlewareFunc для их построения. Middleware позволяет "оборачивать" \(в т.ч. цепочками\) методы Handle\(\) интерфейса slog.Handler. Middleware позволяет реализовывать "хуки/обёртки" для дополнительного управления журналированием. В частности middleware могут позволить записи журалов с определенным свойствами направлять особым путем. С использованием Middleware реализовано обогащение журналов дополнительными атрибутами \(goroutine, logId, logSum\). Данный middleware добавляется в конец цепочки.
+Имеется тип Middleware и тип методов MiddlewareFunc для их построения. Middleware позволяет "оборачивать" \(в т.ч. цепочками\) методы Handle\(\) интерфейса slog.Handler. Middleware позволяет реализовывать "хуки/обёртки" для дополнительного управления журналированием. В частности middleware могут позволить записи журналов с определенным свойствами направлять особым путем. С использованием Middleware реализовано обогащение журналов дополнительными атрибутами \(goroutine, logId, logSum\). Данный middleware добавляется в конец цепочки.
 
 ### Режим "Multi handler"
 
-С использованием Middleware можно создать логгер, который к примеру будет пистать журнал в файл в формате JSON и на стандартный вывод в текстовом формате одноврнеменно. Для достижения данной возможности может использоваться middleware, создаваемая с помощью функции NewMiddlewareMulti\(\).
+С использованием Middleware можно создать логгер, который к примеру будет писать журнал в файл в формате JSON и на стандартный вывод в текстовом формате одновременно. Для достижения данной возможности может использоваться middleware, создаваемая с помощью функции NewMiddlewareMulti\(\).
 
 Ниже приведен пример соответствующего программного кода. В примере для журнала выводимого на stdout и в файл используются различные опции конфигурации.
 
 ```
 // Настройки журнала для вывода в JSON файл с ротацией
-conf := xlog.Conf{
+cfg := xlog.Config{
   Level:     "debug",
   File:      "logs/itcagent.log",
   FileMode:  "0640",
@@ -151,10 +149,10 @@ conf := xlog.Conf{
 }
 
 // Создать логгер (хендлер) для вывода в файл
-log := xlog.New(conf)
+log := xlog.New(cfg)
 
 // Настройки "человеческого" журнала для вывода на stdout
-conf = xlog.Conf{
+cfg = xlog.Config{
   Level:      "trace",
   Pipe:       "stdout",
   Format:     "tint", // tinted handler
@@ -170,7 +168,7 @@ conf = xlog.Conf{
 }
 
 // Создать "Multi Handler" логгер (stdout/text + file/JSON)
-log = xlog.New(conf, xlog.NewMiddlewareMulti(log))
+log = xlog.New(cfg, xlog.NewMiddlewareMulti(log))
 
 log.Debug("Hello, Multi Handler!", "cnt", 1) // попадет в JSON файл и на stdout
 log.Trace("Hello, Multi Handler!", "cnt", 2) // попадет только на stdout
@@ -179,7 +177,7 @@ log.Flood("Hello, Multi Handler!", "cnt", 3) // будет пропущено
 
 ### Fields, FieldsProvider
 
-Имеется простой биндинг для наполнения записей журнала из карты ключ/значение. Это исключительно косметическая возможность. Утилита go fmt хорошо форматирует литералы для карт, что благотворно влияет на читаемость программного кода. Имеются фнкции и методы логгера WithFields, которые аналогичны методам With и WithAttrs, но должны получать на вход интерфейсы FieldsProvider.
+Имеется простой биндинг для наполнения записей журнала из карты ключ/значение. Это исключительно косметическая возможность. Утилита go fmt хорошо форматирует литералы для карт, что благотворно влияет на читаемость программного кода. Имеются функции и методы логгера WithFields, которые аналогичны методам With и WithAttrs, но должны получать на вход интерфейсы FieldsProvider.
 
 Пример использование Fields:
 
@@ -224,6 +222,27 @@ logXY.Debug("vector", "z", 3)
 
 Утилита основана на работе функции ChecksumVerify\(\), которая возвращает структуру типа ChecksumRes по результатам обработки каждой записи. Каждая запись должна быть обработана JSON декодером перед передачей на вход функции ChecksumVerify.
 
+```
+# Исходные файлы пакета
+
+	api.go           - Основной API: With*, Log, LogAttrs, Logf, ...
+	api_generated.go - Сгенерированные "сахарные" методы и функции
+	generate.go      - Кодогенератор для api_generated.go
+	default.go       - Default()/SetDefault() - обёртка над slog.Default()/slog.SetDefault()
+	doc.go           - Документация пакета (godoc)
+	fields.go        - Тип Fields, преобразования, LogValue
+	helpers.go       - Хелперы: Err, String, Int, Bool
+	internal.go      - Внутренние обёртки: logs, logf, logAttrs
+	level.go         - Тип Level, ParseLevel(), константы уровней: LevelTrace, LevelCrit, и т.п.
+	logger.go        - Тип Logger (встраивание *slog.Logger)
+	new.go           - New() - создание с кастомным slog хендлером
+	nop.go           - NewNop(), nopHandler - для тестов
+	logx_test.go     - Тесты для компонента Logger
+	level_test.go    - Тесты для типа Level
+	...
+	...
+```
+
 ### С чего начать?
 
 1. Ознакомьтесь со структурой конфигурации Conf
@@ -241,77 +260,110 @@ logXY.Debug("vector", "z", 3)
 - [Constants](<#constants>)
 - [Variables](<#variables>)
 - [func Alert\(msg string, args ...any\)](<#Alert>)
+- [func AlertContext\(ctx context.Context, msg string, args ...any\)](<#AlertContext>)
 - [func Alertf\(format string, args ...any\)](<#Alertf>)
+- [func AlertfContext\(ctx context.Context, format string, args ...any\)](<#AlertfContext>)
+- [func Bool\(key string, value bool\) slog.Attr](<#Bool>)
 - [func Checksum\(sum uint16, full, timeOn bool, r slog.Record, logId uuid.UUID\) uint16](<#Checksum>)
 - [func ChecksumAttr\(key string, value any\) uint16](<#ChecksumAttr>)
 - [func ChecksumAttrSlog\(key string, value slog.Value\) uint16](<#ChecksumAttrSlog>)
 - [func ChecksumFull\(sum uint16, timeOn bool, r slog.Record, logId uuid.UUID\) uint16](<#ChecksumFull>)
 - [func ChecksumSimple\(sum uint16, timeOn bool, r slog.Record, logId uuid.UUID\) uint16](<#ChecksumSimple>)
 - [func Crit\(msg string, args ...any\)](<#Crit>)
+- [func CritContext\(ctx context.Context, msg string, args ...any\)](<#CritContext>)
 - [func Critf\(format string, args ...any\)](<#Critf>)
+- [func CritfContext\(ctx context.Context, format string, args ...any\)](<#CritfContext>)
 - [func Debug\(msg string, args ...any\)](<#Debug>)
+- [func DebugContext\(ctx context.Context, msg string, args ...any\)](<#DebugContext>)
 - [func Debugf\(format string, args ...any\)](<#Debugf>)
+- [func DebugfContext\(ctx context.Context, format string, args ...any\)](<#DebugfContext>)
 - [func Emerg\(msg string, args ...any\)](<#Emerg>)
+- [func EmergContext\(ctx context.Context, msg string, args ...any\)](<#EmergContext>)
 - [func Emergf\(format string, args ...any\)](<#Emergf>)
-- [func Env\(conf \*Conf, prefixOpt ...string\)](<#Env>)
+- [func EmergfContext\(ctx context.Context, format string, args ...any\)](<#EmergfContext>)
+- [func Env\(cfg \*Config, prefix ...string\)](<#Env>)
 - [func Err\(err error\) slog.Attr](<#Err>)
 - [func Error\(msg string, args ...any\)](<#Error>)
+- [func ErrorContext\(ctx context.Context, msg string, args ...any\)](<#ErrorContext>)
 - [func Errorf\(format string, args ...any\)](<#Errorf>)
+- [func ErrorfContext\(ctx context.Context, format string, args ...any\)](<#ErrorfContext>)
 - [func Fatal\(msg string, args ...any\)](<#Fatal>)
+- [func FatalContext\(ctx context.Context, msg string, args ...any\)](<#FatalContext>)
 - [func Fatalf\(format string, args ...any\)](<#Fatalf>)
+- [func FatalfContext\(ctx context.Context, format string, args ...any\)](<#FatalfContext>)
 - [func Flood\(msg string, args ...any\)](<#Flood>)
+- [func FloodContext\(ctx context.Context, msg string, args ...any\)](<#FloodContext>)
 - [func Floodf\(format string, args ...any\)](<#Floodf>)
+- [func FloodfContext\(ctx context.Context, format string, args ...any\)](<#FloodfContext>)
 - [func GetLevel\(\) slog.Level](<#GetLevel>)
-- [func GetLvl\(\) string](<#GetLvl>)
 - [func Info\(msg string, args ...any\)](<#Info>)
+- [func InfoContext\(ctx context.Context, msg string, args ...any\)](<#InfoContext>)
 - [func Infof\(format string, args ...any\)](<#Infof>)
+- [func InfofContext\(ctx context.Context, format string, args ...any\)](<#InfofContext>)
 - [func Int\(key string, value int\) slog.Attr](<#Int>)
 - [func IsRotatable\(\) bool](<#IsRotatable>)
-- [func LevelFromLabel\(label string\) slog.Level](<#LevelFromLabel>)
-- [func LevelFromString\(level string\) slog.Level](<#LevelFromString>)
-- [func LevelToColorLabel\(level slog.Level\) string](<#LevelToColorLabel>)
-- [func LevelToLabel\(level slog.Level\) string](<#LevelToLabel>)
-- [func LevelToString\(level slog.Level\) string](<#LevelToString>)
 - [func Log\(ctx context.Context, level slog.Level, msg string, args ...any\) error](<#Log>)
 - [func LogAttrs\(ctx context.Context, level slog.Level, msg string, attrs ...slog.Attr\) error](<#LogAttrs>)
-- [func Logf\(level slog.Level, format string, args ...any\)](<#Logf>)
-- [func NewHandler\(conf Conf, writer io.Writer, mws ...Middleware\) \(handler slog.Handler, \_ \*slog.LevelVar\)](<#NewHandler>)
-- [func NewLog\(conf Conf\) \*log.Logger](<#NewLog>)
+- [func Logf\(level slog.Level, format string, args ...any\) error](<#Logf>)
+- [func LogfContext\(ctx context.Context, level slog.Level, format string, args ...any\) error](<#LogfContext>)
+- [func NewHandler\(cfg Config, writer io.Writer, mws ...Middleware\) \(handler slog.Handler, \_ \*slog.LevelVar\)](<#NewHandler>)
+- [func NewLineWriter\(w io.Writer\) io.Writer](<#NewLineWriter>)
+- [func NewLog\(cfg Config\) \*log.Logger](<#NewLog>)
 - [func NewLogWriter\(ctx context.Context, logger \*slog.Logger, level slog.Level\) io.Writer](<#NewLogWriter>)
-- [func NewStdHandler\(conf Conf, mws ...Middleware\) \(slog.Handler, \*slog.LevelVar\)](<#NewStdHandler>)
+- [func NewStdHandler\(cfg Config, mws ...Middleware\) \(slog.Handler, \*slog.LevelVar\)](<#NewStdHandler>)
 - [func Notice\(msg string, args ...any\)](<#Notice>)
+- [func NoticeContext\(ctx context.Context, msg string, args ...any\)](<#NoticeContext>)
 - [func Noticef\(format string, args ...any\)](<#Noticef>)
-- [func Panic\(msg string\)](<#Panic>)
+- [func NoticefContext\(ctx context.Context, format string, args ...any\)](<#NoticefContext>)
+- [func Panic\(msg string, args ...any\)](<#Panic>)
+- [func PanicContext\(ctx context.Context, msg string, args ...any\)](<#PanicContext>)
+- [func Panicf\(format string, args ...any\)](<#Panicf>)
+- [func PanicfContext\(ctx context.Context, format string, args ...any\)](<#PanicfContext>)
+- [func ParseLevel\(str string\) \(slog.Level, error\)](<#ParseLevel>)
+- [func ParseLevelOr\(str string, fallback slog.Level\) slog.Level](<#ParseLevelOr>)
 - [func Rotate\(\) error](<#Rotate>)
+- [func SetDefault\(log \*Logger\)](<#SetDefault>)
+- [func SetDefaultLogs\(log \*Logger\)](<#SetDefaultLogs>)
 - [func SetLevel\(level slog.Level\)](<#SetLevel>)
-- [func SetLvl\(level string\)](<#SetLvl>)
-- [func Setup\(conf Conf\)](<#Setup>)
-- [func SetupLog\(logger \*log.Logger, conf Conf\)](<#SetupLog>)
-- [func SetupLogWithWriter\(logger \*log.Logger, conf Conf, writer io.Writer\)](<#SetupLogWithWriter>)
+- [func Setup\(cfg Config\)](<#Setup>)
+- [func SetupLog\(logger \*log.Logger, cfg Config\)](<#SetupLog>)
+- [func SetupLogWithWriter\(logger \*log.Logger, cfg Config, writer io.Writer\)](<#SetupLogWithWriter>)
 - [func Slog\(\) \*slog.Logger](<#Slog>)
-- [func SlogWithFields\(log \*slog.Logger, fields ...FieldsProvider\) \*slog.Logger](<#SlogWithFields>)
 - [func Sprint\(val any\) string](<#Sprint>)
 - [func String\(key, value string\) slog.Attr](<#String>)
 - [func StringToBool\(s string\) bool](<#StringToBool>)
 - [func StringToInt\(s string\) int](<#StringToInt>)
 - [func TimeFormat\(alias string\) \(format string, ok bool\)](<#TimeFormat>)
 - [func Trace\(msg string, args ...any\)](<#Trace>)
+- [func TraceContext\(ctx context.Context, msg string, args ...any\)](<#TraceContext>)
 - [func Tracef\(format string, args ...any\)](<#Tracef>)
+- [func TracefContext\(ctx context.Context, format string, args ...any\)](<#TracefContext>)
 - [func Value\(value any\) slog.Value](<#Value>)
+- [func Version\(\) string](<#Version>)
 - [func Warn\(msg string, args ...any\)](<#Warn>)
+- [func WarnContext\(ctx context.Context, msg string, args ...any\)](<#WarnContext>)
 - [func Warnf\(format string, args ...any\)](<#Warnf>)
+- [func WarnfContext\(ctx context.Context, format string, args ...any\)](<#WarnfContext>)
 - [type ChecksumRes](<#ChecksumRes>)
   - [func ChecksumVerify\(full bool, rec map\[string\]any\) \(ChecksumRes, error\)](<#ChecksumVerify>)
   - [func ChecksumVerifyFull\(rec map\[string\]any\) \(ChecksumRes, error\)](<#ChecksumVerifyFull>)
   - [func ChecksumVerifySimple\(rec map\[string\]any\) \(ChecksumRes, error\)](<#ChecksumVerifySimple>)
   - [func \(res ChecksumRes\) SourceToString\(\) string](<#ChecksumRes.SourceToString>)
-- [type Conf](<#Conf>)
+- [type Config](<#Config>)
+  - [func DefaultConfig\(\) Config](<#DefaultConfig>)
+  - [func OriginalConfig\(\) Config](<#OriginalConfig>)
+  - [func SetupOriginalConfig\(\) Config](<#SetupOriginalConfig>)
+  - [func \(cfg \*Config\) Getenv\(prefix ...string\)](<#Config.Getenv>)
 - [type Fields](<#Fields>)
   - [func \(fields Fields\) Args\(\) \[\]any](<#Fields.Args>)
   - [func \(fields Fields\) Attrs\(\) \[\]slog.Attr](<#Fields.Attrs>)
   - [func \(f Fields\) Fields\(\) Fields](<#Fields.Fields>)
   - [func \(fields Fields\) Value\(\) slog.Value](<#Fields.Value>)
 - [type FieldsProvider](<#FieldsProvider>)
+- [type Flags](<#Flags>)
+  - [func FlagSet\(fs \*flag.FlagSet, prefix ...string\) \*Flags](<#FlagSet>)
+  - [func NewFlags\(prefix ...string\) \*Flags](<#NewFlags>)
+  - [func \(f \*Flags\) UpdateConfig\(cfg \*Config\)](<#Flags.UpdateConfig>)
 - [type HandleFunc](<#HandleFunc>)
 - [type IdHandler](<#IdHandler>)
   - [func NewIdHandler\(handler slog.Handler, opts \*IdOptions, sum uint16, mws ...Middleware\) \*IdHandler](<#NewIdHandler>)
@@ -320,64 +372,92 @@ logXY.Debug("vector", "z", 3)
   - [func \(h \*IdHandler\) WithAttrs\(attrs \[\]slog.Attr\) slog.Handler](<#IdHandler.WithAttrs>)
   - [func \(h \*IdHandler\) WithGroup\(name string\) slog.Handler](<#IdHandler.WithGroup>)
 - [type IdOptions](<#IdOptions>)
+- [type Level](<#Level>)
+  - [func \(l \*Level\) Level\(\) slog.Level](<#Level.Level>)
+  - [func \(level Level\) String\(\) string](<#Level.String>)
 - [type Logger](<#Logger>)
   - [func Current\(\) \*Logger](<#Current>)
   - [func Default\(\) \*Logger](<#Default>)
   - [func FromSlog\(logger \*slog.Logger\) \*Logger](<#FromSlog>)
-  - [func New\(conf Conf, mws ...Middleware\) \*Logger](<#New>)
-  - [func NewEx\(conf Conf, writer Writer, mws ...Middleware\) \*Logger](<#NewEx>)
-  - [func NewWithWriter\(conf Conf, writer io.Writer, mws ...Middleware\) \*Logger](<#NewWithWriter>)
+  - [func New\(cfg Config, mws ...Middleware\) \*Logger](<#New>)
+  - [func NewEx\(cfg Config, writer Writer, mws ...Middleware\) \*Logger](<#NewEx>)
+  - [func NewNop\(\) \*Logger](<#NewNop>)
+  - [func NewWithWriter\(cfg Config, writer io.Writer, mws ...Middleware\) \*Logger](<#NewWithWriter>)
   - [func With\(args ...any\) \*Logger](<#With>)
   - [func WithAttrs\(attrs \[\]slog.Attr\) \*Logger](<#WithAttrs>)
-  - [func WithFields\(fields FieldsProvider\) \*Logger](<#WithFields>)
+  - [func WithFields\(fields ...FieldsProvider\) \*Logger](<#WithFields>)
   - [func WithGroup\(name string\) \*Logger](<#WithGroup>)
+  - [func WithLogValuer\(valuer slog.LogValuer, groups ...string\) \*Logger](<#WithLogValuer>)
   - [func WithMiddleware\(mws ...Middleware\) \*Logger](<#WithMiddleware>)
-  - [func \(c \*Logger\) Alert\(msg string, args ...any\)](<#Logger.Alert>)
-  - [func \(c \*Logger\) Alertf\(format string, args ...any\)](<#Logger.Alertf>)
-  - [func \(c \*Logger\) Crit\(msg string, args ...any\)](<#Logger.Crit>)
-  - [func \(c \*Logger\) Critf\(format string, args ...any\)](<#Logger.Critf>)
-  - [func \(c \*Logger\) Debug\(msg string, args ...any\)](<#Logger.Debug>)
-  - [func \(c \*Logger\) Debugf\(format string, args ...any\)](<#Logger.Debugf>)
-  - [func \(c \*Logger\) Emerg\(msg string, args ...any\)](<#Logger.Emerg>)
-  - [func \(c \*Logger\) Emergf\(format string, args ...any\)](<#Logger.Emergf>)
-  - [func \(c \*Logger\) Error\(msg string, args ...any\)](<#Logger.Error>)
-  - [func \(c \*Logger\) Errorf\(format string, args ...any\)](<#Logger.Errorf>)
-  - [func \(c \*Logger\) Fatal\(msg string, args ...any\)](<#Logger.Fatal>)
-  - [func \(c \*Logger\) Fatalf\(format string, args ...any\)](<#Logger.Fatalf>)
-  - [func \(c \*Logger\) Flood\(msg string, args ...any\)](<#Logger.Flood>)
-  - [func \(c \*Logger\) Floodf\(format string, args ...any\)](<#Logger.Floodf>)
-  - [func \(c \*Logger\) GetLevel\(\) slog.Level](<#Logger.GetLevel>)
-  - [func \(c \*Logger\) GetLvl\(\) string](<#Logger.GetLvl>)
-  - [func \(c \*Logger\) Info\(msg string, args ...any\)](<#Logger.Info>)
-  - [func \(c \*Logger\) Infof\(format string, args ...any\)](<#Logger.Infof>)
-  - [func \(c \*Logger\) IsRotatable\(\) bool](<#Logger.IsRotatable>)
-  - [func \(c \*Logger\) Log\(ctx context.Context, level slog.Level, msg string, args ...any\) error](<#Logger.Log>)
-  - [func \(c \*Logger\) LogAttrs\(ctx context.Context, level slog.Level, msg string, attrs ...slog.Attr\) error](<#Logger.LogAttrs>)
-  - [func \(c \*Logger\) Logf\(level slog.Level, format string, args ...any\)](<#Logger.Logf>)
-  - [func \(c \*Logger\) Notice\(msg string, args ...any\)](<#Logger.Notice>)
-  - [func \(c \*Logger\) Noticef\(format string, args ...any\)](<#Logger.Noticef>)
-  - [func \(c \*Logger\) Panic\(msg string\)](<#Logger.Panic>)
-  - [func \(c \*Logger\) Rotate\(\) error](<#Logger.Rotate>)
-  - [func \(c \*Logger\) SetDefault\(\)](<#Logger.SetDefault>)
-  - [func \(c \*Logger\) SetDefaultLogs\(\)](<#Logger.SetDefaultLogs>)
-  - [func \(c \*Logger\) SetLevel\(level slog.Level\)](<#Logger.SetLevel>)
-  - [func \(c \*Logger\) SetLvl\(level string\)](<#Logger.SetLvl>)
-  - [func \(c \*Logger\) Slog\(\) \*slog.Logger](<#Logger.Slog>)
-  - [func \(c \*Logger\) Trace\(msg string, args ...any\)](<#Logger.Trace>)
-  - [func \(c \*Logger\) Tracef\(format string, args ...any\)](<#Logger.Tracef>)
-  - [func \(c \*Logger\) Warn\(msg string, args ...any\)](<#Logger.Warn>)
-  - [func \(c \*Logger\) Warnf\(format string, args ...any\)](<#Logger.Warnf>)
-  - [func \(c \*Logger\) With\(args ...any\) \*Logger](<#Logger.With>)
-  - [func \(c \*Logger\) WithAttrs\(attrs \[\]slog.Attr\) \*Logger](<#Logger.WithAttrs>)
-  - [func \(c \*Logger\) WithFields\(fields ...FieldsProvider\) \*Logger](<#Logger.WithFields>)
-  - [func \(c \*Logger\) WithGroup\(name string\) \*Logger](<#Logger.WithGroup>)
-  - [func \(c \*Logger\) WithMiddleware\(mws ...Middleware\) \*Logger](<#Logger.WithMiddleware>)
+  - [func \(log \*Logger\) Alert\(msg string, args ...any\)](<#Logger.Alert>)
+  - [func \(log \*Logger\) AlertContext\(ctx context.Context, msg string, args ...any\)](<#Logger.AlertContext>)
+  - [func \(log \*Logger\) Alertf\(format string, args ...any\)](<#Logger.Alertf>)
+  - [func \(log \*Logger\) AlertfContext\(ctx context.Context, format string, args ...any\)](<#Logger.AlertfContext>)
+  - [func \(log \*Logger\) Crit\(msg string, args ...any\)](<#Logger.Crit>)
+  - [func \(log \*Logger\) CritContext\(ctx context.Context, msg string, args ...any\)](<#Logger.CritContext>)
+  - [func \(log \*Logger\) Critf\(format string, args ...any\)](<#Logger.Critf>)
+  - [func \(log \*Logger\) CritfContext\(ctx context.Context, format string, args ...any\)](<#Logger.CritfContext>)
+  - [func \(log \*Logger\) Debug\(msg string, args ...any\)](<#Logger.Debug>)
+  - [func \(log \*Logger\) DebugContext\(ctx context.Context, msg string, args ...any\)](<#Logger.DebugContext>)
+  - [func \(log \*Logger\) Debugf\(format string, args ...any\)](<#Logger.Debugf>)
+  - [func \(log \*Logger\) DebugfContext\(ctx context.Context, format string, args ...any\)](<#Logger.DebugfContext>)
+  - [func \(log \*Logger\) Emerg\(msg string, args ...any\)](<#Logger.Emerg>)
+  - [func \(log \*Logger\) EmergContext\(ctx context.Context, msg string, args ...any\)](<#Logger.EmergContext>)
+  - [func \(log \*Logger\) Emergf\(format string, args ...any\)](<#Logger.Emergf>)
+  - [func \(log \*Logger\) EmergfContext\(ctx context.Context, format string, args ...any\)](<#Logger.EmergfContext>)
+  - [func \(log \*Logger\) Error\(msg string, args ...any\)](<#Logger.Error>)
+  - [func \(log \*Logger\) ErrorContext\(ctx context.Context, msg string, args ...any\)](<#Logger.ErrorContext>)
+  - [func \(log \*Logger\) Errorf\(format string, args ...any\)](<#Logger.Errorf>)
+  - [func \(log \*Logger\) ErrorfContext\(ctx context.Context, format string, args ...any\)](<#Logger.ErrorfContext>)
+  - [func \(log \*Logger\) Fatal\(msg string, args ...any\)](<#Logger.Fatal>)
+  - [func \(log \*Logger\) FatalContext\(ctx context.Context, msg string, args ...any\)](<#Logger.FatalContext>)
+  - [func \(log \*Logger\) Fatalf\(format string, args ...any\)](<#Logger.Fatalf>)
+  - [func \(log \*Logger\) FatalfContext\(ctx context.Context, format string, args ...any\)](<#Logger.FatalfContext>)
+  - [func \(log \*Logger\) Flood\(msg string, args ...any\)](<#Logger.Flood>)
+  - [func \(log \*Logger\) FloodContext\(ctx context.Context, msg string, args ...any\)](<#Logger.FloodContext>)
+  - [func \(log \*Logger\) Floodf\(format string, args ...any\)](<#Logger.Floodf>)
+  - [func \(log \*Logger\) FloodfContext\(ctx context.Context, format string, args ...any\)](<#Logger.FloodfContext>)
+  - [func \(log \*Logger\) GetLevel\(\) slog.Level](<#Logger.GetLevel>)
+  - [func \(log \*Logger\) Info\(msg string, args ...any\)](<#Logger.Info>)
+  - [func \(log \*Logger\) InfoContext\(ctx context.Context, msg string, args ...any\)](<#Logger.InfoContext>)
+  - [func \(log \*Logger\) Infof\(format string, args ...any\)](<#Logger.Infof>)
+  - [func \(log \*Logger\) InfofContext\(ctx context.Context, format string, args ...any\)](<#Logger.InfofContext>)
+  - [func \(log \*Logger\) IsRotatable\(\) bool](<#Logger.IsRotatable>)
+  - [func \(log \*Logger\) Log\(ctx context.Context, level slog.Level, msg string, args ...any\) error](<#Logger.Log>)
+  - [func \(log \*Logger\) LogAttrs\(ctx context.Context, level slog.Level, msg string, attrs ...slog.Attr\) error](<#Logger.LogAttrs>)
+  - [func \(log \*Logger\) Logf\(level slog.Level, format string, args ...any\) error](<#Logger.Logf>)
+  - [func \(log \*Logger\) LogfContext\(ctx context.Context, level slog.Level, format string, args ...any\) error](<#Logger.LogfContext>)
+  - [func \(log \*Logger\) Notice\(msg string, args ...any\)](<#Logger.Notice>)
+  - [func \(log \*Logger\) NoticeContext\(ctx context.Context, msg string, args ...any\)](<#Logger.NoticeContext>)
+  - [func \(log \*Logger\) Noticef\(format string, args ...any\)](<#Logger.Noticef>)
+  - [func \(log \*Logger\) NoticefContext\(ctx context.Context, format string, args ...any\)](<#Logger.NoticefContext>)
+  - [func \(log \*Logger\) Panic\(msg string, args ...any\)](<#Logger.Panic>)
+  - [func \(log \*Logger\) PanicContext\(ctx context.Context, msg string, args ...any\)](<#Logger.PanicContext>)
+  - [func \(log \*Logger\) Panicf\(format string, args ...any\)](<#Logger.Panicf>)
+  - [func \(log \*Logger\) PanicfContext\(ctx context.Context, format string, args ...any\)](<#Logger.PanicfContext>)
+  - [func \(log \*Logger\) Rotate\(\) error](<#Logger.Rotate>)
+  - [func \(log \*Logger\) SetLevel\(level slog.Level\)](<#Logger.SetLevel>)
+  - [func \(log \*Logger\) Slog\(\) \*slog.Logger](<#Logger.Slog>)
+  - [func \(log \*Logger\) Trace\(msg string, args ...any\)](<#Logger.Trace>)
+  - [func \(log \*Logger\) TraceContext\(ctx context.Context, msg string, args ...any\)](<#Logger.TraceContext>)
+  - [func \(log \*Logger\) Tracef\(format string, args ...any\)](<#Logger.Tracef>)
+  - [func \(log \*Logger\) TracefContext\(ctx context.Context, format string, args ...any\)](<#Logger.TracefContext>)
+  - [func \(log \*Logger\) Warn\(msg string, args ...any\)](<#Logger.Warn>)
+  - [func \(log \*Logger\) WarnContext\(ctx context.Context, msg string, args ...any\)](<#Logger.WarnContext>)
+  - [func \(log \*Logger\) Warnf\(format string, args ...any\)](<#Logger.Warnf>)
+  - [func \(log \*Logger\) WarnfContext\(ctx context.Context, format string, args ...any\)](<#Logger.WarnfContext>)
+  - [func \(log \*Logger\) With\(args ...any\) \*Logger](<#Logger.With>)
+  - [func \(log \*Logger\) WithAttrs\(attrs \[\]slog.Attr\) \*Logger](<#Logger.WithAttrs>)
+  - [func \(log \*Logger\) WithFields\(fields ...FieldsProvider\) \*Logger](<#Logger.WithFields>)
+  - [func \(log \*Logger\) WithGroup\(name string\) \*Logger](<#Logger.WithGroup>)
+  - [func \(log \*Logger\) WithLogValuer\(valuer slog.LogValuer, groups ...string\) \*Logger](<#Logger.WithLogValuer>)
+  - [func \(log \*Logger\) WithMiddleware\(mws ...Middleware\) \*Logger](<#Logger.WithMiddleware>)
 - [type Middleware](<#Middleware>)
   - [func NewMiddleware\(mwf MiddlewareFunc\) Middleware](<#NewMiddleware>)
   - [func NewMiddlewareForError\(logErr \*Logger\) Middleware](<#NewMiddlewareForError>)
   - [func NewMiddlewareMulti\(log \*Logger\) Middleware](<#NewMiddlewareMulti>)
-  - [func NewMiddlewareNoPasswd\(\) Middleware](<#NewMiddlewareNoPasswd>)
-  - [func NewMiddlewareRateLimit\(conf RateLimitConf\) Middleware](<#NewMiddlewareRateLimit>)
+  - [func NewMiddlewareNoPasswd\(passwdKeys ...string\) Middleware](<#NewMiddlewareNoPasswd>)
+  - [func NewMiddlewareRateLimit\(cfg RateLimitConfig\) Middleware](<#NewMiddlewareRateLimit>)
   - [func NewMiddlewareWithFields\(fields FieldsProvider\) Middleware](<#NewMiddlewareWithFields>)
 - [type MiddlewareFunc](<#MiddlewareFunc>)
 - [type MiddlewareHandler](<#MiddlewareHandler>)
@@ -388,23 +468,24 @@ logXY.Debug("vector", "z", 3)
   - [func \(h \*MiddlewareHandler\) WithGroup\(name string\) slog.Handler](<#MiddlewareHandler.WithGroup>)
 - [type MultiWriter](<#MultiWriter>)
   - [func NewMultiWriter\(\) MultiWriter](<#NewMultiWriter>)
-  - [func \(mw MultiWriter\) Add\(w io.Writer\)](<#MultiWriter.Add>)
-  - [func \(mw MultiWriter\) Write\(data \[\]byte\) \(int, error\)](<#MultiWriter.Write>)
-- [type Opt](<#Opt>)
-  - [func NewOpt\(prefixOpt ...string\) \*Opt](<#NewOpt>)
-  - [func \(opt \*Opt\) UpdateConf\(conf \*Conf\)](<#Opt.UpdateConf>)
-- [type RateLimitConf](<#RateLimitConf>)
-- [type RotateConf](<#RotateConf>)
+  - [func \(mw \*MultiWriter\) Add\(w io.Writer\)](<#MultiWriter.Add>)
+  - [func \(mw MultiWriter\) Write\(data \[\]byte\) \(n int, err error\)](<#MultiWriter.Write>)
+- [type RateLimitConfig](<#RateLimitConfig>)
+- [type RotateConfig](<#RotateConfig>)
 - [type Stringer](<#Stringer>)
 - [type TintHandler](<#TintHandler>)
   - [func NewTintHandler\(w io.Writer, opts \*TintOptions\) \*TintHandler](<#NewTintHandler>)
   - [func \(h \*TintHandler\) Enabled\(\_ context.Context, level slog.Level\) bool](<#TintHandler.Enabled>)
+  - [func \(h \*TintHandler\) FormatString\(r slog.Record\) string](<#TintHandler.FormatString>)
   - [func \(h \*TintHandler\) Handle\(ctx context.Context, r slog.Record\) error](<#TintHandler.Handle>)
   - [func \(h \*TintHandler\) WithAttrs\(attrs \[\]slog.Attr\) slog.Handler](<#TintHandler.WithAttrs>)
   - [func \(h \*TintHandler\) WithGroup\(name string\) slog.Handler](<#TintHandler.WithGroup>)
+- [type TintLevel](<#TintLevel>)
+  - [func \(l \*TintLevel\) Level\(\) slog.Level](<#TintLevel.Level>)
+  - [func \(level TintLevel\) String\(\) string](<#TintLevel.String>)
 - [type TintOptions](<#TintOptions>)
 - [type Writer](<#Writer>)
-  - [func NewWriter\(pipeName, fileName, mode string, rotate \*RotateConf, writer io.Writer\) Writer](<#NewWriter>)
+  - [func NewWriter\(pipeName, fileName, mode string, rotate \*RotateConfig, writer io.Writer\) Writer](<#NewWriter>)
 
 
 ## Constants
@@ -415,13 +496,10 @@ logXY.Debug("vector", "z", 3)
 const (
     // Метка времени в JSON/text журнале
     TimeKey = "time"
-
     // Метка уровня в JSON/text журнале
     LevelKey = "level"
-
     // Метка сообщения JSON/logfmt журнале
     MsgKey = "msg"
-
     // Метка исходных текстов в JSON журнале
     SourceKey = "source"
 )
@@ -434,14 +512,11 @@ const (
     // Права доступа к файлу журнала по умолчанию
     // (при пустой строке конфигурации)
     FileModeDefault = 0640
-
     // Права доступа к файлу журнала в случае ошибки в строке конфигурации
     FileModeOnError = 0600 // разрешить чтение/запись только владельцу
-
     // Максимальный размер файла журнала в мегабайтах до его ротации по
     // умолчанию, если MaxSize=0
     RotateMaxSize = 10 // 10 мегабайт
-
     // Использовать JSON теги структур для форматированного их вывода
     // в журнал (только для TintHandler и для функции Sprint())
     UseJSONTags = true
@@ -455,17 +530,14 @@ const (
     // Формат журнала JSON, эксплуатируется slog.JSONHandler
     LogFormatJSON = "json"
     LogFormatProd = "prod"
-
     // Формат журнала Logfmt, эксплуатируется slog.TextHandler
     LogFormatText   = "text"
     LogFormatSlog   = "slog"
     LogFormatLogfmt = "logfmt"
-
     // Формат журнала HumanText, эксплуатируется кастомный TintHandler
     LogFormatTint   = "tint"
     LogFormatTinted = "tinted"
     LogFormatHuman  = "human"
-
     // Формат журнала, предоставляемый библиотекой Go по умолчанию
     LogFormatStd     = "std"
     LogFormatDefault = "default"
@@ -478,16 +550,14 @@ const (
 const (
     // Ключ идентификации горутины (если GoId=true)
     GoKey = "goroutine"
-
     // Ключ UUID идентификатора записи в журнале (если LogId=true)
     IdKey = "logId"
-
     // Ключ контрольной суммы в журнале (если SumAlone=true)
     SumKey = "logSum"
 )
 ```
 
-<a name="LevelFlood"></a>Уровни логирования
+<a name="LevelAll"></a>Уровни логирования
 
 ```
 DEBUG, INFO, WARN, ERROR - распространенные (стандартные) уровни (slog)
@@ -496,44 +566,47 @@ FLOOD - нестандартный уровень вывода избыточн�
 NOTICE, CRIT, ALERT, EMERG - уровни принятые в syslog
 FATAL - уровень прерывания выполнения (по аналогии с log.Fatal())
 PANIC - уровень паники
+ALL - самый минимальный фиктивный уровень логирования из возможных
 SILENT - фиктивный уровень для отключения журналирования вовсе
 ```
 
 ```go
 const (
-    LevelFlood  = slog.Level(-12) // FLOOD  (-12)
-    LevelTrace  = slog.Level(-8)  // TRACE  (-8)
-    LevelDebug  = slog.LevelDebug // DEBUG  (-4)
-    LevelInfo   = slog.LevelInfo  // INFO   (0)
-    LevelNotice = slog.Level(2)   // NOTICE (2)
-    LevelWarn   = slog.LevelWarn  // WARN   (4)
-    LevelError  = slog.LevelError // ERROR  (8)
-    LevelCrit   = slog.Level(10)  // CRIT   (10)
-    LevelAlert  = slog.Level(12)  // ALERT  (12)
-    LevelEmerg  = slog.Level(14)  // EMERG  (14)
-    LevelFatal  = slog.Level(16)  // FATAL  (16)
-    LevelPanic  = slog.Level(18)  // PANIC  (18)
-    LevelSilent = slog.Level(20)  // SILENT (20)
+    LevelAll    = slog.Level(-20) // ALL    (-20) [включить все сообщения]
+    LevelFlood  = slog.Level(-12) // FLOOD  (-12) [избыточные отладочные сообщения]
+    LevelTrace  = slog.Level(-8)  // TRACE  (-8)  [подробная трассировка]
+    LevelDebug  = slog.LevelDebug // DEBUG  (-4)  [обычная отладка или опытная эксплуатация]
+    LevelInfo   = slog.LevelInfo  // INFO   (0)   [стандартный уровень логирования]
+    LevelNotice = slog.Level(2)   // NOTICE (2)   [особые сообщения]
+    LevelWarn   = slog.LevelWarn  // WARN   (4)   [предупреждения]
+    LevelError  = slog.LevelError // ERROR  (8)   [ошибки]
+    LevelCrit   = slog.Level(10)  // CRIT   (10)  [критические ошибки]
+    LevelAlert  = slog.Level(12)  // ALERT  (12)  [ошибка - требуется немедленное действие]
+    LevelEmerg  = slog.Level(14)  // EMERG  (14)  [ошибка - система неработоспособна]
+    LevelFatal  = slog.Level(16)  // FATAL  (16)  [ошибка + os.Exit(1)]
+    LevelPanic  = slog.Level(18)  // PANIC  (18)  [ошибка + panic()]
+    LevelSilent = slog.Level(20)  // SILENT (20)  [отключить все сообщения]
 )
 ```
 
-<a name="LvlFlood"></a>Строковые идентификаторы уровней логирования для представления в структуре конфигурации
+<a name="TagAll"></a>Метки уровней логирования. Используются для вывода уровня в журнал.
 
 ```go
 const (
-    LvlFlood  = "flood"
-    LvlTrace  = "trace"
-    LvlDebug  = "debug"
-    LvlInfo   = "info"
-    LvlNotice = "notice"
-    LvlWarn   = "warn"
-    LvlError  = "error"
-    LvlCrit   = "crit"
-    LvlAlert  = "alert"
-    LvlEmerg  = "emerg"
-    LvlFatal  = "fatal"
-    LvlPanic  = "panic"
-    LvlSilent = "silent"
+    TagAll    = "ALL"
+    TagFlood  = "FLOOD"
+    TagTrace  = "TRACE"
+    TagDebug  = "DEBUG"
+    TagInfo   = "INFO"
+    TagNotice = "NOTICE"
+    TagWarn   = "WARN"
+    TagError  = "ERROR"
+    TagCrit   = "CRIT"
+    TagAlert  = "ALERT"
+    TagEmerg  = "EMERG"
+    TagFatal  = "FATAL"
+    TagPanic  = "PANIC"
+    TagSilent = "SILENT"
 )
 ```
 
@@ -543,13 +616,16 @@ const (
 const (
     DEFAULT_RATE_LIMIT_MAX_NUM     = 100  // максимальное число однотипных сообщений [шт]
     DEFAULT_RATE_LIMIT_INTERVAL_MS = 1000 // за заданный период времени [мс]
-
     // Период проверки наличия готовых сгруппированных сообщений [мс]
-    DEFAULT_RATE_LIMIT_FLUSH_PERIOD_MS = 3000
+    DEFAULT_RATE_LIMIT_FLUSH_PERIOD_MS = 5000
+    // Максимальное число различных топиков (level+msg) в карте группировки.
+    // Ограничивает память при потоке уникальных сообщений: сверх лимита
+    // сообщения выводятся без группировки.
+    DEFAULT_RATE_LIMIT_MAX_TOPICS = 10000
 )
 ```
 
-<a name="RepeatedKey"></a>Дополнительные атрибуты для записей в журнале, сгруппрованных с помощью Rate Limiter'а
+<a name="RepeatedKey"></a>Дополнительные атрибуты для записей в журнале, сгруппированных с помощью Rate Limiter'а
 
 ```go
 const (
@@ -557,11 +633,9 @@ const (
     // ограничений RateLimiter'а.
     // Передается значение больше 1.
     RepeatedKey = "repeated"
-
     // Ключ для булевого атрибута, передается, если сообщение было задержано
     // но не было объединения атрибутов с другими однотипными сообщениями.
     DelayedKey = "delayed"
-
     // Ключ для булевого атрибута, который свидетельствует о том,
     // что выброс задержанных сообщений в журнал был в
     // соответствии с заданным значением FlushPeriodMs
@@ -569,40 +643,31 @@ const (
 )
 ```
 
-<a name="StdTime"></a>Форматы временной метки для TintHanler'а
+<a name="StdTime"></a>Форматы временной метки для TintHandler'а
 
 ```go
 const (
     // Метка времени как у стандартного логгера в Go
     StdTime  = "2006/01/02 15:04:05"
     DateTime = time.DateTime // "2006-01-02 15:04:05"
-
     // Стандартная метка времени с миллисекундами
     StdTimeMilli  = "2006/01/02 15:04:05.999"
     DateTimeMilli = "2006-01-02 15:04:05.999"
-
     // Стандартная метка времени с микросекундами
     StdTimeMicro  = "2006/01/02 15:04:05.999999"
     DateTimeMicro = "2006-01-02 15:04:05.999999"
-
     // Формат RFC3339 с наносекундами (slog.TextHandler использует по умолчанию)
     RFC3339Nano = time.RFC3339Nano // "2006-01-02T15:04:05.999999999Z07:00"
-
     // Формат RFC3339 с микросекундами
     RFC3339Micro = "2006-01-02T15:04:05.999999Z07:00"
-
     // Формат RFC3339 с миллисекундами
     RFC3339Milli = "2006-01-02T15:04:05.999Z07:00"
-
     // Только время с миллисекундами
     TimeOnlyMilli = "15:04:05.999"
-
     // Только время с микросекундами
     TimeOnlyMicro = "15:04:05.999999"
-
     // Формат простых цифровых часов (по аналогии с time.Kitchen)
     Office = "15:04"
-
     // Форматы времени дата+время без пробелов (с долями секунд)
     File    = "2006-01-02_15.04.05"
     Home    = "2006-01-02_15.04.05.9"
@@ -624,10 +689,10 @@ const DefaultEnvPrefix = "LOG_"
 const DefaultFlagPrefix = "log-"
 ```
 
-<a name="DefaultLevel"></a>Уровень логирования по умолчанию
+<a name="DefaultLevel"></a>Уровень логирования по умолчанию \(INFO\)
 
 ```go
-const DefaultLevel = slog.LevelInfo
+const DefaultLevel = LevelInfo
 ```
 
 <a name="ErrKey"></a>Ключ для ошибки в журнале при использовании обертки Err\(\)
@@ -637,6 +702,20 @@ const ErrKey = "err"
 ```
 
 ## Variables
+
+<a name="DefaultPasswdKeys"></a>DefaultPasswdKeys \- ключи атрибутов \(в нижнем регистре\), значения которых скрываются middleware NewMiddlewareNoPasswd, если список ключей не задан.
+
+```go
+var DefaultPasswdKeys = []string{
+    "password", "passwd", "pwd", "secret", "token",
+}
+```
+
+<a name="DiagWriter"></a>DiagWriter \- приёмник диагностических сообщений самой библиотеки \(ошибки прав файла, каталога, открытия файла журнала\). По умолчанию os.Stderr. Хозяин может перенаправить вывод в свой журнал или отключить его \(io.Discard\): библиотека не должна печатать в консоль неявно, но обязана сообщать о деградации конфигурации.
+
+```go
+var DiagWriter io.Writer = os.Stderr
+```
 
 <a name="ErrNilHandler"></a>Ошибка: не передан хендлер \(nil\)
 
@@ -650,26 +729,67 @@ var ErrNilHandler = errors.New("handler is nil")
 var ErrNotRotatable = errors.New("logger is not rotatable")
 ```
 
+<a name="FatalFunc"></a>FatalFunc \- глобальная функция, используемая при вызовах FatalXXX. Значение по умолчанию \- os.Exit, но можно переопределить.
+
+```go
+var FatalFunc func(int) = os.Exit
+```
+
 <a name="Alert"></a>
-## func [Alert](<https://github.com/azorg/xlog/blob/main/sugar.go#L133>)
+## func [Alert](<https://github.com/azorg/xlog/blob/main/api_generated.go#L580>)
 
 ```go
 func Alert(msg string, args ...any)
 ```
 
-Alert записывает сообщение в журнал по умолчанию \(LevelAlert\)
+Alert логирует на уровне LevelAlert в глобальный логгер. Использует глобальный логгер, установленный через SetDefault\(\).
+
+Пример: xlog.Alert\("message", "key", value\)
+
+<a name="AlertContext"></a>
+## func [AlertContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L589>)
+
+```go
+func AlertContext(ctx context.Context, msg string, args ...any)
+```
+
+AlertContext логирует на уровне LevelAlert в глобальный логгер с передачей контекста. Использует глобальный логгер, установленный через SetDefault\(\).
+
+Пример: xlog.AlertContext\(ctx, "message", "key", value\)
 
 <a name="Alertf"></a>
-## func [Alertf](<https://github.com/azorg/xlog/blob/main/sugar.go#L273>)
+## func [Alertf](<https://github.com/azorg/xlog/blob/main/api_generated.go#L613>)
 
 ```go
 func Alertf(format string, args ...any)
 ```
 
-Alertf записывает сообщение в традиционный журнал по умолчанию \(LevelAlert\)
+Alertf логирует форматированное сообщение на уровне LevelAlert в глобальный логгер
+
+Пример: xlog.Alertf\("user %s logged in", username\)
+
+<a name="AlertfContext"></a>
+## func [AlertfContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L621>)
+
+```go
+func AlertfContext(ctx context.Context, format string, args ...any)
+```
+
+AlertfContext логирует форматированное сообщение на уровне LevelAlert в глобальный логгер с передачей контекста
+
+Пример: xlog.AlertfContext\(ctx, "user %s logged in", username\)
+
+<a name="Bool"></a>
+## func [Bool](<https://github.com/azorg/xlog/blob/main/helpers.go#L48>)
+
+```go
+func Bool(key string, value bool) slog.Attr
+```
+
+Bool возвращает slog.Attr, если key \!= "" и value == true или возвращает slog.Attr\{\} \(пустую структуру\), который игнорируется большинством обработчиков slog при выводе. Данная обёртка позволяет исключить из журнала значения false.
 
 <a name="Checksum"></a>
-## func [Checksum](<https://github.com/azorg/xlog/blob/main/checksum.go#L63-L64>)
+## func [Checksum](<https://github.com/azorg/xlog/blob/main/checksum.go#L59-L60>)
 
 ```go
 func Checksum(sum uint16, full, timeOn bool, r slog.Record, logId uuid.UUID) uint16
@@ -688,7 +808,7 @@ logId - UUID записи
 ```
 
 <a name="ChecksumAttr"></a>
-## func [ChecksumAttr](<https://github.com/azorg/xlog/blob/main/checksum.go#L249>)
+## func [ChecksumAttr](<https://github.com/azorg/xlog/blob/main/checksum.go#L252>)
 
 ```go
 func ChecksumAttr(key string, value any) uint16
@@ -697,7 +817,7 @@ func ChecksumAttr(key string, value any) uint16
 ChecksumAttr вычисляет контрольную сумму записи для одного произвольного атрибута key/value. Контрольная сумма вычисляется рекурсивно для всех вложенных структур с использованием рефлексии. Контрольные суммы смежных атрибутов складываются по модулю 2 \(XOR\). Контрольные суммы key и value складываются по правилу сложения в дополнительном коде.
 
 <a name="ChecksumAttrSlog"></a>
-## func [ChecksumAttrSlog](<https://github.com/azorg/xlog/blob/main/checksum.go#L190>)
+## func [ChecksumAttrSlog](<https://github.com/azorg/xlog/blob/main/checksum.go#L189>)
 
 ```go
 func ChecksumAttrSlog(key string, value slog.Value) uint16
@@ -706,7 +826,7 @@ func ChecksumAttrSlog(key string, value slog.Value) uint16
 ChecksumAttrSlog \- вычисляет контрольную сумму записи для одного атрибута slog key/value. Анализируется тип slog значения и если тип, не стандартный \(см. slogg.Kind\) применяется рефлексия \(таким образом рассчитываем немного поднять производительность\). Контрольная сумма вычисляется рекурсивно для всех вложенных структур. Контрольные суммы смежных атрибутов складываются по модулю 2 \(XOR\). Контрольные суммы key и value складываются по правилу сложения в дополнительном коде. Функция принимает key и slog.Value. Функция корректно обрабатывает slog группы.
 
 <a name="ChecksumFull"></a>
-## func [ChecksumFull](<https://github.com/azorg/xlog/blob/main/checksum.go#L151-L152>)
+## func [ChecksumFull](<https://github.com/azorg/xlog/blob/main/checksum.go#L148-L149>)
 
 ```go
 func ChecksumFull(sum uint16, timeOn bool, r slog.Record, logId uuid.UUID) uint16
@@ -714,7 +834,7 @@ func ChecksumFull(sum uint16, timeOn bool, r slog.Record, logId uuid.UUID) uint1
 
 ChecksumFull вычисляет контрольную сумму записи в журнале. Контрольная сумма вычисляется специальным образом по всем атрибутам JSON.
 
-Контрольные суммы для последовательности пар ключ/значение складываются по модулю 2 \(XOR\), таким образом обеспечивается инвариантность контрольную суммы в случае перестановки атрибутов при обработке журналов разными фильтрами. Контрольная сумма для каждой пары ключ/значение формируется путем простого сложения в дополнительном коде CRC16 сумм. Перед вычислением CRC16 каждое значением приводится к строке.
+Контрольные суммы для последовательности пар ключ/значение складываются по модулю 2 \(XOR\), таким образом обеспечивается инвариантность контрольной суммы в случае перестановки атрибутов при обработке журналов разными фильтрами. Контрольная сумма для каждой пары ключ/значение формируется путем простого сложения в дополнительном коде CRC16 сумм. Перед вычислением CRC16 каждое значением приводится к строке.
 
 Контрольная сумма включает в себя:
 
@@ -734,13 +854,13 @@ logId - UUID записи
 ```
 
 <a name="ChecksumSimple"></a>
-## func [ChecksumSimple](<https://github.com/azorg/xlog/blob/main/checksum.go#L88-L89>)
+## func [ChecksumSimple](<https://github.com/azorg/xlog/blob/main/checksum.go#L84-L85>)
 
 ```go
 func ChecksumSimple(sum uint16, timeOn bool, r slog.Record, logId uuid.UUID) uint16
 ```
 
-ChecksumSimple вычисляет контрольную сумму \(CRC16\) записи в журнале. Контрльная сумма включает в себя:
+ChecksumSimple вычисляет контрольную сумму \(CRC16\) записи в журнале. Контрольная сумма включает в себя:
 
 - time \(RFC3339Milli или RFC3339Micro как в журнале\)
 - level \(как строка типа ERROR, WARN и т.п.\)
@@ -758,74 +878,152 @@ logId - UUID записи
 ```
 
 <a name="Crit"></a>
-## func [Crit](<https://github.com/azorg/xlog/blob/main/sugar.go#L123>)
+## func [Crit](<https://github.com/azorg/xlog/blob/main/api_generated.go#L512>)
 
 ```go
 func Crit(msg string, args ...any)
 ```
 
-Crit записывает сообщение в журнал по умолчанию \(LevelCrit\)
+Crit логирует на уровне LevelCrit в глобальный логгер. Использует глобальный логгер, установленный через SetDefault\(\).
+
+Пример: xlog.Crit\("message", "key", value\)
+
+<a name="CritContext"></a>
+## func [CritContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L521>)
+
+```go
+func CritContext(ctx context.Context, msg string, args ...any)
+```
+
+CritContext логирует на уровне LevelCrit в глобальный логгер с передачей контекста. Использует глобальный логгер, установленный через SetDefault\(\).
+
+Пример: xlog.CritContext\(ctx, "message", "key", value\)
 
 <a name="Critf"></a>
-## func [Critf](<https://github.com/azorg/xlog/blob/main/sugar.go#L263>)
+## func [Critf](<https://github.com/azorg/xlog/blob/main/api_generated.go#L545>)
 
 ```go
 func Critf(format string, args ...any)
 ```
 
-Critf записывает сообщение в традиционный журнал по умолчанию \(LevelCrit\)
+Critf логирует форматированное сообщение на уровне LevelCrit в глобальный логгер
+
+Пример: xlog.Critf\("user %s logged in", username\)
+
+<a name="CritfContext"></a>
+## func [CritfContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L553>)
+
+```go
+func CritfContext(ctx context.Context, format string, args ...any)
+```
+
+CritfContext логирует форматированное сообщение на уровне LevelCrit в глобальный логгер с передачей контекста
+
+Пример: xlog.CritfContext\(ctx, "user %s logged in", username\)
 
 <a name="Debug"></a>
-## func [Debug](<https://github.com/azorg/xlog/blob/main/sugar.go#L73>)
+## func [Debug](<https://github.com/azorg/xlog/blob/main/api_generated.go#L172>)
 
 ```go
 func Debug(msg string, args ...any)
 ```
 
-Debug записывает сообщение в журнал по умолчанию \(LevelDebug\)
+Debug логирует на уровне LevelDebug в глобальный логгер. Использует глобальный логгер, установленный через SetDefault\(\).
+
+Пример: xlog.Debug\("message", "key", value\)
+
+<a name="DebugContext"></a>
+## func [DebugContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L181>)
+
+```go
+func DebugContext(ctx context.Context, msg string, args ...any)
+```
+
+DebugContext логирует на уровне LevelDebug в глобальный логгер с передачей контекста. Использует глобальный логгер, установленный через SetDefault\(\).
+
+Пример: xlog.DebugContext\(ctx, "message", "key", value\)
 
 <a name="Debugf"></a>
-## func [Debugf](<https://github.com/azorg/xlog/blob/main/sugar.go#L213>)
+## func [Debugf](<https://github.com/azorg/xlog/blob/main/api_generated.go#L205>)
 
 ```go
 func Debugf(format string, args ...any)
 ```
 
-Debugf записывает сообщение в традиционный журнал по умолчанию \(LevelDebug\)
+Debugf логирует форматированное сообщение на уровне LevelDebug в глобальный логгер
+
+Пример: xlog.Debugf\("user %s logged in", username\)
+
+<a name="DebugfContext"></a>
+## func [DebugfContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L213>)
+
+```go
+func DebugfContext(ctx context.Context, format string, args ...any)
+```
+
+DebugfContext логирует форматированное сообщение на уровне LevelDebug в глобальный логгер с передачей контекста
+
+Пример: xlog.DebugfContext\(ctx, "user %s logged in", username\)
 
 <a name="Emerg"></a>
-## func [Emerg](<https://github.com/azorg/xlog/blob/main/sugar.go#L143>)
+## func [Emerg](<https://github.com/azorg/xlog/blob/main/api_generated.go#L648>)
 
 ```go
 func Emerg(msg string, args ...any)
 ```
 
-Emerg записывает сообщение в журнал по умолчанию \(LevelEmerg\)
+Emerg логирует на уровне LevelEmerg в глобальный логгер. Использует глобальный логгер, установленный через SetDefault\(\).
+
+Пример: xlog.Emerg\("message", "key", value\)
+
+<a name="EmergContext"></a>
+## func [EmergContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L657>)
+
+```go
+func EmergContext(ctx context.Context, msg string, args ...any)
+```
+
+EmergContext логирует на уровне LevelEmerg в глобальный логгер с передачей контекста. Использует глобальный логгер, установленный через SetDefault\(\).
+
+Пример: xlog.EmergContext\(ctx, "message", "key", value\)
 
 <a name="Emergf"></a>
-## func [Emergf](<https://github.com/azorg/xlog/blob/main/sugar.go#L283>)
+## func [Emergf](<https://github.com/azorg/xlog/blob/main/api_generated.go#L681>)
 
 ```go
 func Emergf(format string, args ...any)
 ```
 
-Emergf записывает сообщение в традиционный журнал по умолчанию \(LevelEmerg\)
+Emergf логирует форматированное сообщение на уровне LevelEmerg в глобальный логгер
 
-<a name="Env"></a>
-## func [Env](<https://github.com/azorg/xlog/blob/main/env.go#L95>)
+Пример: xlog.Emergf\("user %s logged in", username\)
+
+<a name="EmergfContext"></a>
+## func [EmergfContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L689>)
 
 ```go
-func Env(conf *Conf, prefixOpt ...string)
+func EmergfContext(ctx context.Context, format string, args ...any)
+```
+
+EmergfContext логирует форматированное сообщение на уровне LevelEmerg в глобальный логгер с передачей контекста
+
+Пример: xlog.EmergfContext\(ctx, "user %s logged in", username\)
+
+<a name="Env"></a>
+## func [Env](<https://github.com/azorg/xlog/blob/main/env.go#L78>)
+
+```go
+func Env(cfg *Config, prefix ...string)
 ```
 
 Env \- обогащает структуру конфигурации логгера данными из переменных окружения.
 
 ```
-conf - обогащаемая структура конфигурации логгера
-prefixOpt - опциональный префикс (по умолчанию "LOG_")
+cfg - обогащаемая структура конфигурации логгера
+prefix - опциональный префикс (по умолчанию "LOG_")
 ```
 
-Анализируются следующие переменные окружения, соответствующие \(возможно с инверсией\) полям структуры Conf:
+Анализируются следующие переменные окружения, соответствующие \(возможно с инверсией\) полям структуры Config:
 
 ```
 LOG_LEVEL       (string/int: "debug", "trace", "error", "0", "-20"...)
@@ -857,82 +1055,160 @@ LOG_ROTATE_LOCAL_TIME  (bool)
 LOG_ROTATE_COMPRESS    (bool)
 ```
 
-Для получения bool значений используется функция StringToBool\(\), допускаются определенны "вольности", кроме традиционных true/false.
+Для получения bool значений используется функция StringToBool\(\), допускаются определенные "вольности", кроме традиционных true/false.
 
-Если соответствующая переменная окружения не найдена \(или имеет значение в виде пустой строки\), то соответствующее поле структуры Conf не модифицируется.
+Если соответствующая переменная окружения не найдена \(или имеет значение в виде пустой строки\), то соответствующее поле структуры Config не модифицируется.
 
 Типовое использование:
 
 ```
-conf := xlog.Conf{}   // подготовить структуру конфигурации логгера
-xlog.Env(&conf)       // обогатить структуру конфигурации переменными окружения
+cfg := xlog.Config{} // подготовить структуру конфигурации логгера
+xlog.Env(&cfg)       // обогатить структуру конфигурации переменными окружения
 ```
 
 <a name="Err"></a>
-## func [Err](<https://github.com/azorg/xlog/blob/main/sugar.go#L305>)
+## func [Err](<https://github.com/azorg/xlog/blob/main/helpers.go#L15>)
 
 ```go
 func Err(err error) slog.Attr
 ```
 
-Err возвращает slog.Attr с ключом "err" если err \!= nil или возвращает "пустой" атрибут, если err == nil. Таким образом можно логировать сообщения и исключать не информативные записи типа "err=nil".
+Err возвращает slog.Attr с ключом "err" если err \!= nil или возвращает slog.Attr\{\} \(пустую структуру\), который игнорируется большинством обработчиков slog при выводе. Таким образом можно логировать сообщения и исключать не информативные записи типа "err=nil".
 
 <a name="Error"></a>
-## func [Error](<https://github.com/azorg/xlog/blob/main/sugar.go#L113>)
+## func [Error](<https://github.com/azorg/xlog/blob/main/api_generated.go#L444>)
 
 ```go
 func Error(msg string, args ...any)
 ```
 
-Error записывает сообщение в журнал по умолчанию \(LevelError\)
+Error логирует на уровне LevelError в глобальный логгер. Использует глобальный логгер, установленный через SetDefault\(\).
+
+Пример: xlog.Error\("message", "key", value\)
+
+<a name="ErrorContext"></a>
+## func [ErrorContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L453>)
+
+```go
+func ErrorContext(ctx context.Context, msg string, args ...any)
+```
+
+ErrorContext логирует на уровне LevelError в глобальный логгер с передачей контекста. Использует глобальный логгер, установленный через SetDefault\(\).
+
+Пример: xlog.ErrorContext\(ctx, "message", "key", value\)
 
 <a name="Errorf"></a>
-## func [Errorf](<https://github.com/azorg/xlog/blob/main/sugar.go#L253>)
+## func [Errorf](<https://github.com/azorg/xlog/blob/main/api_generated.go#L477>)
 
 ```go
 func Errorf(format string, args ...any)
 ```
 
-Errorf записывает сообщение в традиционный журнал по умолчанию \(LevelError\)
+Errorf логирует форматированное сообщение на уровне LevelError в глобальный логгер
+
+Пример: xlog.Errorf\("user %s logged in", username\)
+
+<a name="ErrorfContext"></a>
+## func [ErrorfContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L485>)
+
+```go
+func ErrorfContext(ctx context.Context, format string, args ...any)
+```
+
+ErrorfContext логирует форматированное сообщение на уровне LevelError в глобальный логгер с передачей контекста
+
+Пример: xlog.ErrorfContext\(ctx, "user %s logged in", username\)
 
 <a name="Fatal"></a>
-## func [Fatal](<https://github.com/azorg/xlog/blob/main/sugar.go#L156>)
+## func [Fatal](<https://github.com/azorg/xlog/blob/main/api_generated.go#L718>)
 
 ```go
 func Fatal(msg string, args ...any)
 ```
 
-Fatal записывает сообщение в журнал по умолчанию \(LevelFatal\) и завершает приложение путем вызова os.Exit\(1\)
+Fatal логирует на уровне LevelFatal в глобальный логгер. Использует глобальный логгер, установленный через SetDefault\(\).
+
+Пример: xlog.Fatal\("message", "key", value\)
+
+<a name="FatalContext"></a>
+## func [FatalContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L728>)
+
+```go
+func FatalContext(ctx context.Context, msg string, args ...any)
+```
+
+FatalContext логирует на уровне LevelFatal в глобальный логгер с передачей контекста. Использует глобальный логгер, установленный через SetDefault\(\).
+
+Пример: xlog.FatalContext\(ctx, "message", "key", value\)
 
 <a name="Fatalf"></a>
-## func [Fatalf](<https://github.com/azorg/xlog/blob/main/sugar.go#L296>)
+## func [Fatalf](<https://github.com/azorg/xlog/blob/main/api_generated.go#L755>)
 
 ```go
 func Fatalf(format string, args ...any)
 ```
 
-Fatalf записывает сообщение в традиционный журнал по умолчанию \(LevelFatal\) и завершает приложение путем вызова os.Exit\(1\)
+Fatalf логирует форматированное сообщение на уровне LevelFatal в глобальный логгер
+
+Пример: xlog.Fatalf\("user %s logged in", username\)
+
+<a name="FatalfContext"></a>
+## func [FatalfContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L764>)
+
+```go
+func FatalfContext(ctx context.Context, format string, args ...any)
+```
+
+FatalfContext логирует форматированное сообщение на уровне LevelFatal в глобальный логгер с передачей контекста
+
+Пример: xlog.FatalfContext\(ctx, "user %s logged in", username\)
 
 <a name="Flood"></a>
-## func [Flood](<https://github.com/azorg/xlog/blob/main/sugar.go#L53>)
+## func [Flood](<https://github.com/azorg/xlog/blob/main/api_generated.go#L36>)
 
 ```go
 func Flood(msg string, args ...any)
 ```
 
-Flood записывает сообщение в журнал по умолчанию \(LevelFlood\)
+Flood логирует на уровне LevelFlood в глобальный логгер. Использует глобальный логгер, установленный через SetDefault\(\).
+
+Пример: xlog.Flood\("message", "key", value\)
+
+<a name="FloodContext"></a>
+## func [FloodContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L45>)
+
+```go
+func FloodContext(ctx context.Context, msg string, args ...any)
+```
+
+FloodContext логирует на уровне LevelFlood в глобальный логгер с передачей контекста. Использует глобальный логгер, установленный через SetDefault\(\).
+
+Пример: xlog.FloodContext\(ctx, "message", "key", value\)
 
 <a name="Floodf"></a>
-## func [Floodf](<https://github.com/azorg/xlog/blob/main/sugar.go#L193>)
+## func [Floodf](<https://github.com/azorg/xlog/blob/main/api_generated.go#L69>)
 
 ```go
 func Floodf(format string, args ...any)
 ```
 
-Floodf записывает сообщение в традиционный журнал по умолчанию \(LevelFlood\)
+Floodf логирует форматированное сообщение на уровне LevelFlood в глобальный логгер
+
+Пример: xlog.Floodf\("user %s logged in", username\)
+
+<a name="FloodfContext"></a>
+## func [FloodfContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L77>)
+
+```go
+func FloodfContext(ctx context.Context, format string, args ...any)
+```
+
+FloodfContext логирует форматированное сообщение на уровне LevelFlood в глобальный логгер с передачей контекста
+
+Пример: xlog.FloodfContext\(ctx, "user %s logged in", username\)
 
 <a name="GetLevel"></a>
-## func [GetLevel](<https://github.com/azorg/xlog/blob/main/logger.go#L49>)
+## func [GetLevel](<https://github.com/azorg/xlog/blob/main/logger.go#L50>)
 
 ```go
 func GetLevel() slog.Level
@@ -940,146 +1216,136 @@ func GetLevel() slog.Level
 
 GetLevel возвращает текущий уровень логирования для глобального логгера
 
-<a name="GetLvl"></a>
-## func [GetLvl](<https://github.com/azorg/xlog/blob/main/logger.go#L64>)
-
-```go
-func GetLvl() string
-```
-
-GetLvl возвращает текущий уровень логирования глобального логгера в виде строки вида "info", "debug" и т.п.
-
 <a name="Info"></a>
-## func [Info](<https://github.com/azorg/xlog/blob/main/sugar.go#L83>)
+## func [Info](<https://github.com/azorg/xlog/blob/main/api_generated.go#L240>)
 
 ```go
 func Info(msg string, args ...any)
 ```
 
-Info записывает сообщение в журнал по умолчанию \(LevelInfo\)
+Info логирует на уровне LevelInfo в глобальный логгер. Использует глобальный логгер, установленный через SetDefault\(\).
+
+Пример: xlog.Info\("message", "key", value\)
+
+<a name="InfoContext"></a>
+## func [InfoContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L249>)
+
+```go
+func InfoContext(ctx context.Context, msg string, args ...any)
+```
+
+InfoContext логирует на уровне LevelInfo в глобальный логгер с передачей контекста. Использует глобальный логгер, установленный через SetDefault\(\).
+
+Пример: xlog.InfoContext\(ctx, "message", "key", value\)
 
 <a name="Infof"></a>
-## func [Infof](<https://github.com/azorg/xlog/blob/main/sugar.go#L223>)
+## func [Infof](<https://github.com/azorg/xlog/blob/main/api_generated.go#L273>)
 
 ```go
 func Infof(format string, args ...any)
 ```
 
-Infof записывает сообщение в традиционный журнал по умолчанию \(LevelInfo\)
+Infof логирует форматированное сообщение на уровне LevelInfo в глобальный логгер
+
+Пример: xlog.Infof\("user %s logged in", username\)
+
+<a name="InfofContext"></a>
+## func [InfofContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L281>)
+
+```go
+func InfofContext(ctx context.Context, format string, args ...any)
+```
+
+InfofContext логирует форматированное сообщение на уровне LevelInfo в глобальный логгер с передачей контекста
+
+Пример: xlog.InfofContext\(ctx, "user %s logged in", username\)
 
 <a name="Int"></a>
-## func [Int](<https://github.com/azorg/xlog/blob/main/sugar.go#L325>)
+## func [Int](<https://github.com/azorg/xlog/blob/main/helpers.go#L37>)
 
 ```go
 func Int(key string, value int) slog.Attr
 ```
 
-Int возвращает slog.Attr, если key \!= "" и value \!= 0 или иначе возвращает "пустой" атрибут. Данная обёртка позволяет исключить из журнала нулевые значения.
+Int возвращает slog.Attr, если key \!= "" и value \!= 0 или возвращает slog.Attr\{\} \(пустую структуру\), который игнорируется большинством обработчиков slog при выводе. Данная обёртка позволяет исключить из журнала нулевые значения.
 
 <a name="IsRotatable"></a>
-## func [IsRotatable](<https://github.com/azorg/xlog/blob/main/logger.go#L98>)
+## func [IsRotatable](<https://github.com/azorg/xlog/blob/main/logger.go#L83>)
 
 ```go
 func IsRotatable() bool
 ```
 
-IsRotatable возвращает признак возможности ротации файла журнала для лобального логгера
-
-<a name="LevelFromLabel"></a>
-## func [LevelFromLabel](<https://github.com/azorg/xlog/blob/main/level.go#L246>)
-
-```go
-func LevelFromLabel(label string) slog.Level
-```
-
-LevelFromLabel преобразует метку уровня логирования \(INFO, WARN, ...\) в численное значение. Функция может быть востребована для парсинга логов. Входное значением может быть вида "ERROR\+2", принятого в slog.
-
-<a name="LevelFromString"></a>
-## func [LevelFromString](<https://github.com/azorg/xlog/blob/main/level.go#L218>)
-
-```go
-func LevelFromString(level string) slog.Level
-```
-
-LevelFromString преобразует строку идентификатор уровня логирования \("debug", "info", "0" и др.\), используемый в структуре конфигурации к slog.Level. Функция не чувствительна в регистру. Уровень логирования может быть задан как строкой, так и десятичным целым числом.
-
-<a name="LevelToColorLabel"></a>
-## func [LevelToColorLabel](<https://github.com/azorg/xlog/blob/main/level.go#L177>)
-
-```go
-func LevelToColorLabel(level slog.Level) string
-```
-
-LevelToColorLabel преобразует уровень логирования к строке/метке для представления в журнале с применением Escape/Ansi символов подсветки. Используется в TintHandler'е, если в структуре конфигурации Conf заданы Format="tinted" и Color=true. Поддерживаются дополнительные уровни \(FLOOD, EMERG, ALERT и др.\).
-
-<a name="LevelToLabel"></a>
-## func [LevelToLabel](<https://github.com/azorg/xlog/blob/main/level.go#L135>)
-
-```go
-func LevelToLabel(level slog.Level) string
-```
-
-LevelToLabel преобразует уровень логирования к строке/метке для представления в журнале \("INFO", "ERROR" и др.\) в стиле slog, подобно одноименному методам String\(\) типов slog.Level/slog.LevelVar. Поддерживаются дополнительные уровни \(TRACE, NOTICE, CRIT и др.\).
-
-<a name="LevelToString"></a>
-## func [LevelToString](<https://github.com/azorg/xlog/blob/main/level.go#L235>)
-
-```go
-func LevelToString(level slog.Level) string
-```
-
-LevelToString преобразовывает численное значение уровня логгирования slog.Level к представлению виде строки в структуре конфигурации. Если задан не известный уровень, то возвращается его десятичное представление.
+IsRotatable возвращает признак возможности ротации файла журнала для глобального логгера
 
 <a name="Log"></a>
-## func [Log](<https://github.com/azorg/xlog/blob/main/sugar.go#L41-L43>)
+## func [Log](<https://github.com/azorg/xlog/blob/main/api.go#L134-L136>)
 
 ```go
 func Log(ctx context.Context, level slog.Level, msg string, args ...any) error
 ```
 
-Log записывает сообщение в структурированный журнал по умолчанию с заданным уровнем журналирования и заданным контекстом
+Log записывает сообщение в структурированный журнал по умолчанию с заданным уровнем и заданным контекстом
 
 <a name="LogAttrs"></a>
-## func [LogAttrs](<https://github.com/azorg/xlog/blob/main/sugar.go#L25-L27>)
+## func [LogAttrs](<https://github.com/azorg/xlog/blob/main/api.go#L118-L120>)
 
 ```go
 func LogAttrs(ctx context.Context, level slog.Level, msg string, attrs ...slog.Attr) error
 ```
 
-LogAttr записывает сообщение с атрибутами в структурированный журнал по умолчанию с заданным уровнем журналирования и заданным контекстом
+LogAttrs записывает сообщение с атрибутами в структурированный журнал по умолчанию с заданным уровнем и заданным контекстом
 
 <a name="Logf"></a>
-## func [Logf](<https://github.com/azorg/xlog/blob/main/sugar.go#L183>)
+## func [Logf](<https://github.com/azorg/xlog/blob/main/api.go#L160-L161>)
 
 ```go
-func Logf(level slog.Level, format string, args ...any)
+func Logf(level slog.Level, format string, args ...any) error
 ```
 
-Log записывает сообщение в традиционный журнал по умолчанию с заданным уровнем журналирования
+Logf записывает сообщение в журнал по умолчанию с заданным уровнем журналирования с традиционным форматированием в стиле fmt.Printf
+
+<a name="LogfContext"></a>
+## func [LogfContext](<https://github.com/azorg/xlog/blob/main/api.go#L168-L170>)
+
+```go
+func LogfContext(ctx context.Context, level slog.Level, format string, args ...any) error
+```
+
+LogfContext записывает сообщение в журнал по умолчанию с заданным уровнем журналирования с традиционным форматированием в стиле fmt.Printf с передачей контекста
 
 <a name="NewHandler"></a>
 ## func [NewHandler](<https://github.com/azorg/xlog/blob/main/handler.go#L25-L27>)
 
 ```go
-func NewHandler(conf Conf, writer io.Writer, mws ...Middleware) (handler slog.Handler, _ *slog.LevelVar)
+func NewHandler(cfg Config, writer io.Writer, mws ...Middleware) (handler slog.Handler, _ *slog.LevelVar)
 ```
 
-NewHandler создаёт новый \*slog.Handler на основе заданной структуры конфигурации conf с выдачей журнала через заданный writer. Возвращаемый хендлер в соответствии с конфигурацией будет формировать требуемые дополнительные атрибуты \(goroutine, logId, logSum, repeated\). Заодно возвращается указатель на slog.LevelVar для возможности безопасного управления уровнем логирования в будущем.
+NewHandler создаёт новый \*slog.Handler на основе заданной структуры конфигурации cfg с выдачей журнала через заданный writer. Возвращаемый хендлер в соответствии с конфигурацией будет формировать требуемые дополнительные атрибуты \(goroutine, logId, logSum, repeated\). Заодно возвращается указатель на slog.LevelVar для возможности безопасного управления уровнем логирования в будущем.
 
 ```
-conf - параметры конфигурации логгера
+cfg - параметры конфигурации логгера
 writer - писатель журнала
-mws - дополнительные обёртки для метода Hanlde() интерфейса slog.Handler
+mws - дополнительные обёртки для метода Handle() интерфейса slog.Handler
 ```
+
+<a name="NewLineWriter"></a>
+## func [NewLineWriter](<https://github.com/azorg/xlog/blob/main/linewriter.go#L18>)
+
+```go
+func NewLineWriter(w io.Writer) io.Writer
+```
+
+NewLineWriter образует обертку над io.Writer для замены переводов строки "\\n" на "\\r\\n"
 
 <a name="NewLog"></a>
 ## func [NewLog](<https://github.com/azorg/xlog/blob/main/new.go#L15>)
 
 ```go
-func NewLog(conf Conf) *log.Logger
+func NewLog(cfg Config) *log.Logger
 ```
 
-NewLog создает стандартный \(legacy\) логгер и настраивает его с учётом унифицированной структуры конфигурации Conf для X\-logger
+NewLog создает стандартный \(legacy\) логгер и настраивает его с учётом унифицированной структуры конфигурации Config для X\-logger
 
 <a name="NewLogWriter"></a>
 ## func [NewLogWriter](<https://github.com/azorg/xlog/blob/main/logwriter.go#L30-L32>)
@@ -1088,60 +1354,163 @@ NewLog создает стандартный \(legacy\) логгер и наст
 func NewLogWriter(ctx context.Context, logger *slog.Logger, level slog.Level) io.Writer
 ```
 
-NewLogWiter создает io.Writer на основе заданного slog логгера, в который может быть перенаправлен поток байт с заданным уровнем логирования. Записываемые в заданный io.Wtiter будут направляться в заданный slog.Logger в виде сообщений \(атрибуты использоваться не будут\). Функция может использоваться для построения legacy логгеров на основе пакета "log" с перенаправлением журнала в структурированный журнал slog.
+NewLogWriter создает io.Writer на основе заданного slog логгера, в который может быть перенаправлен поток байт с заданным уровнем логирования. Записываемые в заданный io.Writer будут направляться в заданный slog.Logger в виде сообщений \(атрибуты использоваться не будут\). Функция может использоваться для построения legacy логгеров на основе пакета "log" с перенаправлением журнала в структурированный журнал slog.
 
 <a name="NewStdHandler"></a>
-## func [NewStdHandler](<https://github.com/azorg/xlog/blob/main/handler.go#L241>)
+## func [NewStdHandler](<https://github.com/azorg/xlog/blob/main/handler.go#L250-L252>)
 
 ```go
-func NewStdHandler(conf Conf, mws ...Middleware) (slog.Handler, *slog.LevelVar)
+func NewStdHandler(cfg Config, mws ...Middleware) (slog.Handler, *slog.LevelVar)
 ```
 
 Создать модернизированный хендлер стандартного slog логгера по умолчанию с возможностью управления уровнем логирования и с формированием дополнительных атрибутов \(goroutine, logId, logSum\) и middleware
 
 ```
-conf - параметры конфигурации логгера
-mws - обёртки для метода Hanlde() интерфейса slog.Handler
+cfg - параметры конфигурации логгера
+mws - обёртки для метода Handle() интерфейса slog.Handler
 ```
 
 <a name="Notice"></a>
-## func [Notice](<https://github.com/azorg/xlog/blob/main/sugar.go#L93>)
+## func [Notice](<https://github.com/azorg/xlog/blob/main/api_generated.go#L308>)
 
 ```go
 func Notice(msg string, args ...any)
 ```
 
-Notice записывает сообщение в журнал по умолчанию \(LevelNotice\)
+Notice логирует на уровне LevelNotice в глобальный логгер. Использует глобальный логгер, установленный через SetDefault\(\).
+
+Пример: xlog.Notice\("message", "key", value\)
+
+<a name="NoticeContext"></a>
+## func [NoticeContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L317>)
+
+```go
+func NoticeContext(ctx context.Context, msg string, args ...any)
+```
+
+NoticeContext логирует на уровне LevelNotice в глобальный логгер с передачей контекста. Использует глобальный логгер, установленный через SetDefault\(\).
+
+Пример: xlog.NoticeContext\(ctx, "message", "key", value\)
 
 <a name="Noticef"></a>
-## func [Noticef](<https://github.com/azorg/xlog/blob/main/sugar.go#L233>)
+## func [Noticef](<https://github.com/azorg/xlog/blob/main/api_generated.go#L341>)
 
 ```go
 func Noticef(format string, args ...any)
 ```
 
-Noticef записывает сообщение в традиционный журнал по умолчанию \(LevelNotice\)
+Noticef логирует форматированное сообщение на уровне LevelNotice в глобальный логгер
 
-<a name="Panic"></a>
-## func [Panic](<https://github.com/azorg/xlog/blob/main/sugar.go#L170>)
+Пример: xlog.Noticef\("user %s logged in", username\)
+
+<a name="NoticefContext"></a>
+## func [NoticefContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L349>)
 
 ```go
-func Panic(msg string)
+func NoticefContext(ctx context.Context, format string, args ...any)
 ```
 
-Panic записывает сообщение в журнал по умолчанию \(LevelPanic\) и завершает приложение путем вызова panic\(\)
+NoticefContext логирует форматированное сообщение на уровне LevelNotice в глобальный логгер с передачей контекста
+
+Пример: xlog.NoticefContext\(ctx, "user %s logged in", username\)
+
+<a name="Panic"></a>
+## func [Panic](<https://github.com/azorg/xlog/blob/main/api_generated.go#L794>)
+
+```go
+func Panic(msg string, args ...any)
+```
+
+Panic логирует на уровне LevelPanic в глобальный логгер. Использует глобальный логгер, установленный через SetDefault\(\).
+
+Пример: xlog.Panic\("message", "key", value\)
+
+<a name="PanicContext"></a>
+## func [PanicContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L804>)
+
+```go
+func PanicContext(ctx context.Context, msg string, args ...any)
+```
+
+PanicContext логирует на уровне LevelPanic в глобальный логгер с передачей контекста. Использует глобальный логгер, установленный через SetDefault\(\).
+
+Пример: xlog.PanicContext\(ctx, "message", "key", value\)
+
+<a name="Panicf"></a>
+## func [Panicf](<https://github.com/azorg/xlog/blob/main/api_generated.go#L831>)
+
+```go
+func Panicf(format string, args ...any)
+```
+
+Panicf логирует форматированное сообщение на уровне LevelPanic в глобальный логгер
+
+Пример: xlog.Panicf\("user %s logged in", username\)
+
+<a name="PanicfContext"></a>
+## func [PanicfContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L840>)
+
+```go
+func PanicfContext(ctx context.Context, format string, args ...any)
+```
+
+PanicfContext логирует форматированное сообщение на уровне LevelPanic в глобальный логгер с передачей контекста
+
+Пример: xlog.PanicfContext\(ctx, "user %s logged in", username\)
+
+<a name="ParseLevel"></a>
+## func [ParseLevel](<https://github.com/azorg/xlog/blob/main/level.go#L166>)
+
+```go
+func ParseLevel(str string) (slog.Level, error)
+```
+
+ParseLevel парсит уровень из строки. Возвращает ошибку, если строка не распознана.
+
+Допустимые форматы:
+
+- метка: "info", "DEBUG", "trace" \(регистр не важен\)
+- метка \+ смещение: "Info\+2", "warn\-1"
+- целое число: "0", "\-4", "10"
+
+<a name="ParseLevelOr"></a>
+## func [ParseLevelOr](<https://github.com/azorg/xlog/blob/main/level.go#L211>)
+
+```go
+func ParseLevelOr(str string, fallback slog.Level) slog.Level
+```
+
+ParseLevelOr парсит уровень, возвращая fallback при ошибке. Удобно для конфигураций, где допустим нестрогий парсинг.
 
 <a name="Rotate"></a>
-## func [Rotate](<https://github.com/azorg/xlog/blob/main/logger.go#L89>)
+## func [Rotate](<https://github.com/azorg/xlog/blob/main/logger.go#L74>)
 
 ```go
 func Rotate() error
 ```
 
-Rotate производит ротацию файла журнала \(если это возможно\) для глобального логгера. К примеру, в реальных приложениях возможна организации ротация логов по сигналу SIGHUP.
+Rotate производит ротацию файла журнала \(если это возможно\) для глобального логгера. К примеру, в реальных приложениях возможна организация ротации логов по сигналу SIGHUP.
+
+<a name="SetDefault"></a>
+## func [SetDefault](<https://github.com/azorg/xlog/blob/main/default.go#L47>)
+
+```go
+func SetDefault(log *Logger)
+```
+
+SetDefault устанавливает заданный логгер текущим. nil игнорируется: Current\(\) обязан всегда возвращать рабочий логгер.
+
+<a name="SetDefaultLogs"></a>
+## func [SetDefaultLogs](<https://github.com/azorg/xlog/blob/main/default.go#L58>)
+
+```go
+func SetDefaultLogs(log *Logger)
+```
+
+SetDefaultLogs устанавливает данный логгер текущим, в том числе log/slog логгером по умолчанию
 
 <a name="SetLevel"></a>
-## func [SetLevel](<https://github.com/azorg/xlog/blob/main/logger.go#L56>)
+## func [SetLevel](<https://github.com/azorg/xlog/blob/main/logger.go#L57>)
 
 ```go
 func SetLevel(level slog.Level)
@@ -1149,44 +1518,35 @@ func SetLevel(level slog.Level)
 
 SetLevel обновляет уровень логирования для глобального логгера
 
-<a name="SetLvl"></a>
-## func [SetLvl](<https://github.com/azorg/xlog/blob/main/logger.go#L72>)
-
-```go
-func SetLvl(level string)
-```
-
-SetLvl обновляет уровень логирования глобального логгера на основе строки идентификатора типа "trace", "error" и т.п.
-
 <a name="Setup"></a>
-## func [Setup](<https://github.com/azorg/xlog/blob/main/setup.go#L51>)
+## func [Setup](<https://github.com/azorg/xlog/blob/main/setup.go#L50>)
 
 ```go
-func Setup(conf Conf)
+func Setup(cfg Config)
 ```
 
-Setup \- мега функция, которая настраивает все глобальные логгеры в соответствии с заданной структурой конфигурации Conf. Функция потоко не безопасная\!
+Setup \- мега функция, которая настраивает все глобальные логгеры в соответствии с заданной структурой конфигурации Config. Функция не потокобезопасная\!
 
 <a name="SetupLog"></a>
-## func [SetupLog](<https://github.com/azorg/xlog/blob/main/setup.go#L43>)
+## func [SetupLog](<https://github.com/azorg/xlog/blob/main/setup.go#L42>)
 
 ```go
-func SetupLog(logger *log.Logger, conf Conf)
+func SetupLog(logger *log.Logger, cfg Config)
 ```
 
-SetupLog производит настройку стандартного \*log.Logger на основе унифицированной структуры конфигурации Conf для "Client Logger" с направлением вывода в файл с ротацией \(если предусмотрено конфигурацией\). Функция вызывает последовательно NewWriter\(\) и SetupLogWithWriter\(\).
+SetupLog производит настройку стандартного \*log.Logger на основе унифицированной структуры конфигурации Config с направлением вывода в файл с ротацией \(если предусмотрено конфигурацией\). Функция вызывает последовательно NewWriter\(\) и SetupLogWithWriter\(\).
 
 <a name="SetupLogWithWriter"></a>
-## func [SetupLogWithWriter](<https://github.com/azorg/xlog/blob/main/setup.go#L15>)
+## func [SetupLogWithWriter](<https://github.com/azorg/xlog/blob/main/setup.go#L14>)
 
 ```go
-func SetupLogWithWriter(logger *log.Logger, conf Conf, writer io.Writer)
+func SetupLogWithWriter(logger *log.Logger, cfg Config, writer io.Writer)
 ```
 
-SetupLogWithWriter производит настройку стандартного \*log.Logger на основе унифицированной структуры конфигурации Conf для "Client Logger" с направлением вывода в заданный io.Writer вместо заданного файла
+SetupLogWithWriter производит настройку стандартного \*log.Logger на основе унифицированной структуры конфигурации Config с направлением вывода в заданный io.Writer вместо заданного файла
 
 <a name="Slog"></a>
-## func [Slog](<https://github.com/azorg/xlog/blob/main/logger.go#L42>)
+## func [Slog](<https://github.com/azorg/xlog/blob/main/logger.go#L43>)
 
 ```go
 func Slog() *slog.Logger
@@ -1194,28 +1554,14 @@ func Slog() *slog.Logger
 
 Slog возвращает указатель \*slog.Logger из текущего \(глобального\) логгера
 
-<a name="SlogWithFields"></a>
-## func [SlogWithFields](<https://github.com/azorg/xlog/blob/main/logger.go#L104>)
-
-```go
-func SlogWithFields(log *slog.Logger, fields ...FieldsProvider) *slog.Logger
-```
-
-SlogWithFields создает дочерний \*slog.Logger с добавлением заданных атрибутов
-
-```
-log - исходной slog логгер
-fields - интерфейс для получения дополнительных атрибутов
-```
-
 <a name="Sprint"></a>
-## func [Sprint](<https://github.com/azorg/xlog/blob/main/sprint.go#L20>)
+## func [Sprint](<https://github.com/azorg/xlog/blob/main/sprint.go#L30>)
 
 ```go
 func Sprint(val any) string
 ```
 
-Sprint \- преобразует структуру данных в строку в формате близком к стандартному формату "%\+v", но с обработкой указателей и вложенных структур. Используется рефлексия. Опционально могут поддерживаться JSON теги \(если UseJSONTags=true\) Функция используется для отображения структур данных в TintHandler'е.
+Sprint \- преобразует структуру данных в строку в формате близком к стандартному формату "%\+v", но с обработкой указателей и вложенных структур. Используется рефлексия. Опционально могут поддерживаться JSON теги \(если UseJSONTags=true\) Функция используется для отображения структур данных в TintHandler'е. Если интерфейс имеет метод String, то для преобразования к строке используется он.
 
 ```
 val - значение произвольного типа, включая структуры, указатели
@@ -1223,16 +1569,16 @@ val - значение произвольного типа, включая ст�
 ```
 
 <a name="String"></a>
-## func [String](<https://github.com/azorg/xlog/blob/main/sugar.go#L315>)
+## func [String](<https://github.com/azorg/xlog/blob/main/helpers.go#L26>)
 
 ```go
 func String(key, value string) slog.Attr
 ```
 
-String возвращает slog.Attr, если key \!= "" и value \!= "" или иначе возвращает "пустой" атрибут. Данная обёртка позволяет исключить из журнала пустые строки.
+String возвращает slog.Attr, если key \!= "" и value \!= "" или возвращает slog.Attr\{\} \(пустую структуру\), который игнорируется большинством обработчиков slog при выводе. Данная обёртка позволяет исключить из журнала пустые строки.
 
 <a name="StringToBool"></a>
-## func [StringToBool](<https://github.com/azorg/xlog/blob/main/env.go#L22>)
+## func [StringToBool](<https://github.com/azorg/xlog/blob/main/stringtobool.go#L18>)
 
 ```go
 func StringToBool(s string) bool
@@ -1242,22 +1588,22 @@ StringToBool преобразует строку в булево значени�
 
 ```
 true:  "true", "True", "yes", "YES", "on", "1", "2", "99"
-false: "false", "FALSE", "no", "Off", "0", "Abra-Cadabra"
+false: "false", "FALSE", "no", "Off", "0", "Abra-Cadabra", ""
 ```
 
 В случае ошибки \(по умолчанию\) возвращается false. Функция используется при обработке переменных окружения и флагов.
 
 <a name="StringToInt"></a>
-## func [StringToInt](<https://github.com/azorg/xlog/blob/main/env.go#L39>)
+## func [StringToInt](<https://github.com/azorg/xlog/blob/main/stringtobool.go#L37>)
 
 ```go
 func StringToInt(s string) int
 ```
 
-StrintToInt преобразует строку к целому числу. В случае ошибки возвращается 0. Функция используется при обработке переменных окружения и флагов.
+StringToInt преобразует строку к целому числу. В случае ошибки возвращается 0. Функция используется при обработке переменных окружения и флагов.
 
 <a name="TimeFormat"></a>
-## func [TimeFormat](<https://github.com/azorg/xlog/blob/main/time.go#L171>)
+## func [TimeFormat](<https://github.com/azorg/xlog/blob/main/time.go#L160>)
 
 ```go
 func TimeFormat(alias string) (format string, ok bool)
@@ -1300,7 +1646,7 @@ TimeFormat возвращает строку форматирования вре
 "TimeOnlyMicro": TimeOnlyMicro  "15:04:05.999999"
 "TimeOnlyMilli": TimeOnlyMilli  "15:04:05.999"
 "Default":       StdTimeMilli   "2006/01/02 15:04:05.999"
-"DefaultMicro":  StdTimeMicro   "2006/01/02 15:04:05.999999
+"DefaultMicro":  StdTimeMicro   "2006/01/02 15:04:05.999999"
 "File":          File           "2006-01-02_15.04.05"
 "Office":        Office         "15:04" по аналогии с "Kitchen" в Go
 "Home":          Home           "2006-01-02_15.04.05.9"
@@ -1313,52 +1659,123 @@ TimeFormat возвращает строку форматирования вре
 ```
 
 <a name="Trace"></a>
-## func [Trace](<https://github.com/azorg/xlog/blob/main/sugar.go#L63>)
+## func [Trace](<https://github.com/azorg/xlog/blob/main/api_generated.go#L104>)
 
 ```go
 func Trace(msg string, args ...any)
 ```
 
-Trace записывает сообщение в журнал по умолчанию \(LevelTrace\)
+Trace логирует на уровне LevelTrace в глобальный логгер. Использует глобальный логгер, установленный через SetDefault\(\).
+
+Пример: xlog.Trace\("message", "key", value\)
+
+<a name="TraceContext"></a>
+## func [TraceContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L113>)
+
+```go
+func TraceContext(ctx context.Context, msg string, args ...any)
+```
+
+TraceContext логирует на уровне LevelTrace в глобальный логгер с передачей контекста. Использует глобальный логгер, установленный через SetDefault\(\).
+
+Пример: xlog.TraceContext\(ctx, "message", "key", value\)
 
 <a name="Tracef"></a>
-## func [Tracef](<https://github.com/azorg/xlog/blob/main/sugar.go#L203>)
+## func [Tracef](<https://github.com/azorg/xlog/blob/main/api_generated.go#L137>)
 
 ```go
 func Tracef(format string, args ...any)
 ```
 
-Tracef записывает сообщение в традиционный журнал по умолчанию \(LevelTrace\)
+Tracef логирует форматированное сообщение на уровне LevelTrace в глобальный логгер
+
+Пример: xlog.Tracef\("user %s logged in", username\)
+
+<a name="TracefContext"></a>
+## func [TracefContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L145>)
+
+```go
+func TracefContext(ctx context.Context, format string, args ...any)
+```
+
+TracefContext логирует форматированное сообщение на уровне LevelTrace в глобальный логгер с передачей контекста
+
+Пример: xlog.TracefContext\(ctx, "user %s logged in", username\)
 
 <a name="Value"></a>
-## func [Value](<https://github.com/azorg/xlog/blob/main/fields.go#L40>)
+## func [Value](<https://github.com/azorg/xlog/blob/main/fields.go#L70>)
 
 ```go
 func Value(value any) slog.Value
 ```
 
-Value \- образует slog.Value из any
+Value эффективно преобразует значение произвольного типа в slog.Value без лишних аллокаций для часто используемых типов.
+
+Поддерживаемые оптимизации:
+
+- string, int, int64, uint64, float64, bool
+- time.Time, time.Duration
+- \[\]byte \(кодируется в base64 URL\-safe\)
+- net.IP \(преобразуется в строковое представление\)
+- error \(извлекается сообщение через Error\(\)\)
+
+Для остальных типов используется slog.AnyValue.
+
+<a name="Version"></a>
+## func [Version](<https://github.com/azorg/xlog/blob/main/version.go#L15>)
+
+```go
+func Version() string
+```
+
+Version возвращает текущую версию библиотеки на этапе компиляции \(например, "0.0.25"\)
 
 <a name="Warn"></a>
-## func [Warn](<https://github.com/azorg/xlog/blob/main/sugar.go#L103>)
+## func [Warn](<https://github.com/azorg/xlog/blob/main/api_generated.go#L376>)
 
 ```go
 func Warn(msg string, args ...any)
 ```
 
-Warn записывает сообщение в журнал по умолчанию \(LevelWarn\)
+Warn логирует на уровне LevelWarn в глобальный логгер. Использует глобальный логгер, установленный через SetDefault\(\).
+
+Пример: xlog.Warn\("message", "key", value\)
+
+<a name="WarnContext"></a>
+## func [WarnContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L385>)
+
+```go
+func WarnContext(ctx context.Context, msg string, args ...any)
+```
+
+WarnContext логирует на уровне LevelWarn в глобальный логгер с передачей контекста. Использует глобальный логгер, установленный через SetDefault\(\).
+
+Пример: xlog.WarnContext\(ctx, "message", "key", value\)
 
 <a name="Warnf"></a>
-## func [Warnf](<https://github.com/azorg/xlog/blob/main/sugar.go#L243>)
+## func [Warnf](<https://github.com/azorg/xlog/blob/main/api_generated.go#L409>)
 
 ```go
 func Warnf(format string, args ...any)
 ```
 
-Warnf записывает сообщение в традиционный журнал по умолчанию \(LevelWarn\)
+Warnf логирует форматированное сообщение на уровне LevelWarn в глобальный логгер
+
+Пример: xlog.Warnf\("user %s logged in", username\)
+
+<a name="WarnfContext"></a>
+## func [WarnfContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L417>)
+
+```go
+func WarnfContext(ctx context.Context, format string, args ...any)
+```
+
+WarnfContext логирует форматированное сообщение на уровне LevelWarn в глобальный логгер с передачей контекста
+
+Пример: xlog.WarnfContext\(ctx, "user %s logged in", username\)
 
 <a name="ChecksumRes"></a>
-## type [ChecksumRes](<https://github.com/azorg/xlog/blob/main/checksum.go#L36-L46>)
+## type [ChecksumRes](<https://github.com/azorg/xlog/blob/main/checksum.go#L32-L42>)
 
 ChecksumRes \- это результат проверки контрольной суммы JSON записи. Пользователь может сверить поля LogSum и Sum. Заполняется по результатам выполнения функции ChecksumVerify\(\).
 
@@ -1377,7 +1794,7 @@ type ChecksumRes struct {
 ```
 
 <a name="ChecksumVerify"></a>
-### func [ChecksumVerify](<https://github.com/azorg/xlog/blob/main/checksum.go#L374>)
+### func [ChecksumVerify](<https://github.com/azorg/xlog/blob/main/checksum.go#L384>)
 
 ```go
 func ChecksumVerify(full bool, rec map[string]any) (ChecksumRes, error)
@@ -1391,7 +1808,7 @@ rec - запись извлекаемая из журнала с помощью 
 ```
 
 <a name="ChecksumVerifyFull"></a>
-### func [ChecksumVerifyFull](<https://github.com/azorg/xlog/blob/main/checksum.go#L526>)
+### func [ChecksumVerifyFull](<https://github.com/azorg/xlog/blob/main/checksum.go#L516>)
 
 ```go
 func ChecksumVerifyFull(rec map[string]any) (ChecksumRes, error)
@@ -1406,7 +1823,7 @@ rec - запись извлекаемая из журнала с помощью 
 ```
 
 <a name="ChecksumVerifySimple"></a>
-### func [ChecksumVerifySimple](<https://github.com/azorg/xlog/blob/main/checksum.go#L394>)
+### func [ChecksumVerifySimple](<https://github.com/azorg/xlog/blob/main/checksum.go#L404>)
 
 ```go
 func ChecksumVerifySimple(rec map[string]any) (ChecksumRes, error)
@@ -1421,7 +1838,7 @@ rec - запись извлекаемая из журнала с помощью 
 ```
 
 <a name="ChecksumRes.SourceToString"></a>
-### func \(ChecksumRes\) [SourceToString](<https://github.com/azorg/xlog/blob/main/checksum.go#L634>)
+### func \(ChecksumRes\) [SourceToString](<https://github.com/azorg/xlog/blob/main/checksum.go#L623>)
 
 ```go
 func (res ChecksumRes) SourceToString() string
@@ -1429,24 +1846,26 @@ func (res ChecksumRes) SourceToString() string
 
 SourceToString \- преобразуем map/JSON представление ссылки на исходные тексты \(file/function/line\) в строку вида "file:function():line". Функция может быть полезна для визуализации поля Source структуры ChecksumRes.
 
-<a name="Conf"></a>
-## type [Conf](<https://github.com/azorg/xlog/blob/main/conf.go#L6-L193>)
+<a name="Config"></a>
+## type [Config](<https://github.com/azorg/xlog/blob/main/config.go#L6-L190>)
 
-Conf \- структура конфигурации для настройки логгера
+Config \- структура конфигурации для настройки логгера
 
 ```go
-type Conf struct {
+type Config struct {
+
     // Заданный исходный уровень журналирования.
     // Задается или строкой (trace/debug/info/warn/error/crit/fatal/...),
-    // или строкой содержащей целое десятичное число в нотации `slog.Level`
-    // (см. константы типа LogLevelTrace/LogLevelInfo/...).
+    // или строкой, содержащей целое десятичное число в нотации `slog.Level`
+    // (см. константы типа LevelTrace/LevelInfo/...).
     // Доступ к полю Level структуры Logger позволяет изменять текущий уровень
     // логирования в процессе выполнения программы.
     // Пустая строка интерпретируется как уровень "info".
     //
+    //  all    = slog.Level(-20) - выводить все сообщения
     //  flood  = slog.Level(-12) - чрезвычайно избыточный уровень журналирования
     //  trace  = slog.Level(-8)  - уровень трассировки всех вызовов и переходов (syslog)
-    //  debug  = slog.LevelDebug - уровень вывода отладочный сообщений (опытная эксплуатация)
+    //  debug  = slog.LevelDebug - уровень вывода отладочных сообщений (опытная эксплуатация)
     //  info   = slog.LevelInfo  - уровень вывода только информационных сообщений (эксплуатация)
     //  notice = slog.Level(2)   - дополнительный уровень важных уведомлений (syslog)
     //  warn   = slog.LevelWarn  - уровень предупреждений
@@ -1456,15 +1875,15 @@ type Conf struct {
     //  emerg  = slog.Level(14)  - уровень аварии (syslog)
     //  fatal  = slog.Level(16)  - уровень вывода чрезвычайных ошибок с завершением программы
     //  panic  = slog.Level(18)  - уровень вывода чрезвычайных сообщений перед паникой
-    //  silent = slog.Level(20)  - полная блокировка вывода каких-либо сообщений в журнал
-    Level string `json:"level"`
+    //  silent = slog.Level(20)  - не выводит ничего
+    Level string "yaml:\"level\" json:\"level\" doc:\"Заданный исходный уровень журналирования. Задается или строкой (trace/debug/info/warn/error/crit/fatal/...), или строкой, содержащей целое десятичное число в нотации `slog.Level` (см. константы типа LevelTrace/LevelInfo/...). Доступ к полю Level структуры Logger позволяет изменять текущий уровень логирования в процессе выполнения программы. Пустая строка интерпретируется как уровень \\\"info\\\". all    = slog.Level(-20) - выводить все сообщения flood  = slog.Level(-12) - чрезвычайно избыточный уровень журналирования trace  = slog.Level(-8)  - уровень трассировки всех вызовов и переходов (syslog) debug  = slog.LevelDebug - уровень вывода отладочных сообщений (опытная эксплуатация) info   = slog.LevelInfo  - уровень вывода только информационных сообщений (эксплуатация) notice = slog.Level(2)   - дополнительный уровень важных уведомлений (syslog) warn   = slog.LevelWarn  - уровень предупреждений error  = slog.LevelError - уровень стандартных ошибок crit   = slog.Level(10)  - уровень критических ошибок alert  = slog.Level(12)  - уровень серьезных ошибок (syslog) emerg  = slog.Level(14)  - уровень аварии (syslog) fatal  = slog.Level(16)  - уровень вывода чрезвычайных ошибок с завершением программы panic  = slog.Level(18)  - уровень вывода чрезвычайных сообщений перед паникой silent = slog.Level(20)  - не выводит ничего\""
 
     // Заданный выходной поток ("stdout", "stderr", "null" или пустая строка).
     // Если поток не задан (пустая строка) и не задан файл журнала (пустая
     // строка), то по умолчанию используется "stdout" (действие по умолчанию).
     // Отключить полностью формирование журнала можно только установкой
     // Pipe="null" и File="".
-    Pipe string `json:"pipe"`
+    Pipe string `yaml:"pipe" json:"pipe"`
 
     // Заданный выходной файл журнала (пустая строка, если не задан).
     // Если задан File, а Pipe="", то журналирование производится только
@@ -1473,19 +1892,19 @@ type Conf struct {
     // К примеру, поток stdout может обрабатывать systemd/journald,
     // а для журнала в файле может применяться заданная политика хранения
     // и ротации.
-    File string `json:"file"`
+    File string `yaml:"file" json:"file"`
 
     // Права доступа к файлу журнала (строка в восьмеричной Unix нотации).
     // Если FileMode - пустая строка, то устанавливаются права 0640
     // (см. константу FileModeDefault).
     // Если, к примеру, необходимо ограничить права доступа к файлу журнала
     // всем кроме владельца, то необходимо задать "0600".
-    // Если требуется сделать логи доступные для чтения всем, то допустимо
+    // Если требуется сделать логи доступными для чтения всем, то допустимо
     // установить значение "0644".
     // В случае ошибки преобразования данной строки (неверные символы),
     // устанавливаются самые "строгие" права доступа 0600
     // (см. константу FileModeOnError).
-    FileMode string `json:"file-mode"`
+    FileMode string `yaml:"file-mode" json:"file-mode"`
 
     // Формат журнала ("json", "logfmt", "tinted", "default").
     // По умолчанию используется формат "tinted" (!).
@@ -1503,33 +1922,33 @@ type Conf struct {
     // включить ANSI/Escape подкраску).
     // Формат Default сохранен для совместимости с примитивными приложениями,
     // которые используют log/slog без каких-либо настроек.
-    // Регистр строки формата не имеет значение.
-    Format string `json:"format"`
+    // Регистр строки формата не имеет значения.
+    Format string `yaml:"format" json:"format"`
 
     // Добавлять в каждую запись в журнале идентификатор горутины с ключом "goroutine"
-    GoId bool `json:"go-id"`
+    GoId bool `yaml:"go-id" json:"go-id"`
 
-    // Обогадить журнал уникальным UUID идентификатором каждую запись.
+    // Обогатить журнал уникальным UUID идентификатором каждую запись.
     // К каждому сообщению в журнале добавляется UUIDv7
     // идентификатор с ключом "logId". В UUID идентификаторе младшие биты могут
     // быть перезаписаны контрольной суммой.
-    IdOn bool `json:"id-on"`
+    IdOn bool `yaml:"id-on" json:"id-on"`
 
     // Добавить в журнал контрольную сумму для каждой записи.
     // Контрольная сумма помещается в младшие биты UUID идентификатора или
     // в шестнадцатеричном формате добавляется в журнал с ключом "logSum".
-    SumOn bool `json:"sum-on"`
+    SumOn bool `yaml:"sum-on" json:"sum-on"`
 
     // Вычислять контрольную сумму по ВСЕМ атрибутам рекурсивно.
     // При включении данной опции используется более сложный алгоритм
     // вычисления контрольной суммы.
-    SumFull bool `json:"sum-full"`
+    SumFull bool `yaml:"sum-full" json:"sum-full"`
 
     // Вычислять контрольную сумму с использованием начального значения
     // контрольной суммы предыдущей записи в журнале.
     // Данная опция позволяет отслеживать систематические потери или
     // подмену записей в журнале.
-    SumChain bool `json:"sum-chain"`
+    SumChain bool `yaml:"sum-chain" json:"sum-chain"`
 
     // Не упаковать контрольную сумму (КС) в младшие биты UUID
     // идентификатора записи (что делается по умолчанию).
@@ -1537,24 +1956,24 @@ type Conf struct {
     // монотонности возрастания идентификаторов от записи к записи.
     // С данной опцией КС записывается в журнал как отдельный атрибут с
     // ключом "logSum" в шестнадцатеричном формате.
-    SumAlone bool `json:"sum-alone"`
+    SumAlone bool `yaml:"sum-alone" json:"sum-alone"`
 
     // Признак отключения вывода метки времени (timestamp) в журнал.
     // В некоторых случаях метка времени не требуется. К примеру
     // при сохранении записей в журнале systemd/journald к ним метка
     // времени добавляется автоматически и этого достаточно.
-    TimeOff bool `json:"time-off"`
+    TimeOff bool `yaml:"time-off" json:"time-off"`
 
     // Признак использования локального времени в метке времени
     // (по умолчанию используется UTC)
-    TimeLocal bool `json:"time-local"`
+    TimeLocal bool `yaml:"time-local" json:"time-local"`
 
     // Признак использования метки времени с микросекундами.
     // По умолчанию метка времени для форматов Tinted/JSON/Logfmt
     // указывается с миллисекундами. Для формата Default доли секунд
-    // не используются. Данная опция "унаследована" еще от legacy
+    // не используются. Данная опция "унаследована" ещё от legacy
     // логгера из пакета "log".
-    TimeMicro bool `json:"time-micro"`
+    TimeMicro bool `yaml:"time-micro" json:"time-micro"`
 
     // Формат метки времени для TintHandler'а (если Format="tinted").
     // Допускаются значения типа "Kitchen", "DateTime", "space" и другие,
@@ -1563,7 +1982,7 @@ type Conf struct {
     // Подробнее см. функцию TimeFormat(), которая используется для обработки
     // данного параметра конфигурации.
     // Регистр строки не имеет значение.
-    TimeFormat string `json:"time-format"`
+    TimeFormat string `yaml:"time-format" json:"time-format"`
 
     // Признак для включения в журнал информации с ссылками на исходные тексты
     // в месте вызова функции журналирования (файл:номер_строки).
@@ -1571,98 +1990,135 @@ type Conf struct {
     // ВНИМАНИЕ: для сервисов ЦУГИ в продуктовой среде данное значение
     // должно быть ОБЯЗАТЕЛЬНО задано как true для возможности обогащения всех
     // записей журнала идентификатором сервиса (поле id, см. ниже SrcFields).
-    Src bool `json:"src"`
+    Src bool `yaml:"src" json:"src"`
 
-    // Признак добавления к имении файла с исходным текстом каталога (пакета)
+    // Признак добавления к имени файла с исходным текстом каталога (пакета)
     // (пакет/файл:номер_строки)
-    SrcPkg bool `json:"src-pkg"`
+    SrcPkg bool `yaml:"src-pkg" json:"src-pkg"`
 
     // Признак добавления в журнал имен функций (методов) из контекста которых
     // осуществляется вызов функций журналирования
     // (пакет/файл:функция():номер_строки)
-    SrcFunc bool `json:"src-func"`
+    SrcFunc bool `yaml:"src-func" json:"src-func"`
 
     // Признак вывода расширения ".go" в именах файлов исходных текстов.
     // По умолчанию расширение упраздняется для краткости.
-    SrcExt bool `json:"src-ext"`
+    SrcExt bool `yaml:"src-ext" json:"src-ext"`
 
     // Дополнительные атрибуты добавляемые в блок "source".
     // Обычно блок source содержит поля file, function, line
     // (см. тип slog.Source), но имеется возможность добавить
     // любые другие атрибуты.
     // Пример: id="superService", ver="1.2.3", instanceId=1234.
-    //
-    // ВНИМАНИЕ: для сервисов ЦУГИ обязательным является атрибут
-    // id (строка), который должен однозначно идентифицировать
-    // приложение/сервис в пределах всей информационной системы и
-    // программного комплекса.
-    SrcFields *Fields `json:"src-fields"`
+    SrcFields *Fields `yaml:"src-fields" json:"src-fields"`
 
     // Признак отключения "подкраски" журналов с помощью ANSI/Escape
     // последовательностей, если Format="tinted"
-    ColorOff bool `json:"color-off"`
+    ColorOff bool `yaml:"color-off" json:"color-off"`
 
     // Признак отключения вывода в журнал метки уровня журналирования
     // (типа level="INFO"). Может использоваться, для имитации
     // "традиционного" логгера без уровней логирования.
-    LevelOff bool `json:"level-off"`
+    LevelOff bool `yaml:"level-off" json:"level-off"`
 
     // Дополнительный префикс для сообщений legacy логгера (log.Print())
-    Prefix string `json:"prefix"`
+    Prefix string `yaml:"prefix" json:"prefix"`
 
     // Ключ дополнительного значения, добавляемого ко всем записям в журнале
-    AddKey string `json:"add-key"`
+    AddKey string `yaml:"add-key" json:"add-key"`
 
     // Дополнительное значение, добавляемое ко всем записям в журнале
-    AddValue any `json:"add-value"`
+    AddValue any `yaml:"add-value" json:"add-value"`
 
     // Настройка ограничителя вывода в журнал большого числа сходных сообщений
     // за единицу времени, т.н. Rate Limiter.
-    RateLimit RateLimitConf `json:"rateLimit"`
+    RateLimit RateLimitConfig `yaml:"rate-limit" json:"rateLimit"`
 
     // Настройка параметров ротации журналов, если вывод направлен в файл
-    Rotate RotateConf `json:"rotate"`
+    Rotate RotateConfig `yaml:"rotate" json:"rotate"`
 }
 ```
 
-<a name="Fields"></a>
-## type [Fields](<https://github.com/azorg/xlog/blob/main/fields.go#L13>)
+<a name="DefaultConfig"></a>
+### func [DefaultConfig](<https://github.com/azorg/xlog/blob/main/defaults.go#L6>)
 
-Fields \- это простая обертка для наполнения атрибутами записи в журнале на основе карт \(key/value\)
+```go
+func DefaultConfig() Config
+```
+
+DefaultConfig возвращает конфигурацию логгера по умолчанию
+
+<a name="OriginalConfig"></a>
+### func [OriginalConfig](<https://github.com/azorg/xlog/blob/main/shortcuts.go#L7>)
+
+```go
+func OriginalConfig() Config
+```
+
+OriginalConfig \- конфигурация максимально приближенная к стандартному slog.TextHandler "из коробки" и совместимая с некоторыми проектами
+
+<a name="SetupOriginalConfig"></a>
+### func [SetupOriginalConfig](<https://github.com/azorg/xlog/blob/main/shortcuts.go#L23>)
+
+```go
+func SetupOriginalConfig() Config
+```
+
+SetupOriginalConfig устанавливает конфигурацию логгера максимально близкую к стандартному slog.TextHandler "из коробки" и совместимую с некоторыми проектами
+
+<a name="Config.Getenv"></a>
+### func \(\*Config\) [Getenv](<https://github.com/azorg/xlog/blob/main/env.go#L15>)
+
+```go
+func (cfg *Config) Getenv(prefix ...string)
+```
+
+Getenv \- обогащает структуру конфигурации логгера данными из переменных окружения.
+
+<a name="Fields"></a>
+## type [Fields](<https://github.com/azorg/xlog/blob/main/fields.go#L19>)
+
+Fields \- простая обёртка для добавления атрибутов в запись журнала на основе карты ключ/значение.
+
+Ключи с пустыми строками или значениями nil автоматически исключаются. При преобразовании в аргументы или атрибуты ключи сортируются по алфавиту для детерминированного порядка в выводе.
 
 ```go
 type Fields map[string]any
 ```
 
 <a name="Fields.Args"></a>
-### func \(Fields\) [Args](<https://github.com/azorg/xlog/blob/main/fields.go#L29>)
+### func \(Fields\) [Args](<https://github.com/azorg/xlog/blob/main/fields.go#L40>)
 
 ```go
 func (fields Fields) Args() []any
 ```
 
-Args преобразует Fields в последовательность аргументов для вызова методов Log, Info, Debug, With и т.п. Значения nil исключаются из вывода.
+Args преобразует Fields в последовательность аргументов \[\]any для вызова методов типа Log, Info, Debug, With и т.п.
+
+- Значения nil и пустые ключи исключаются из результата
+- Ключи возвращаются в отсортированном порядке
+- Возвращаемый слайс готов к передаче в ...any\-параметр
 
 <a name="Fields.Attrs"></a>
-### func \(Fields\) [Attrs](<https://github.com/azorg/xlog/blob/main/fields.go#L66>)
+### func \(Fields\) [Attrs](<https://github.com/azorg/xlog/blob/main/fields.go#L103>)
 
 ```go
 func (fields Fields) Attrs() []slog.Attr
 ```
 
-Attrs преобразует Fields в последовательность \[\]slog.Attr для вызова высокоэффективного slog метода LogAttrs. Значение nil и пустые строки исключаются.
+Attrs преобразует Fields в последовательность \[\]slog.Attr для вызова высокоэффективного slog метода LogAttrs. Значение nil и пустые строки исключаются. Атрибуты возвращаются в отсортированном порядке.
 
 <a name="Fields.Fields"></a>
-### func \(Fields\) [Fields](<https://github.com/azorg/xlog/blob/main/fields.go#L22>)
+### func \(Fields\) [Fields](<https://github.com/azorg/xlog/blob/main/fields.go#L30>)
 
 ```go
 func (f Fields) Fields() Fields
 ```
 
-Fields реализует попутно интерфейс FieldsProvider. Данное решение позволяет передавать Fields в качестве FieldsProvider.
+Fields реализует интерфейс FieldsProvider, что позволяет передавать Fields напрямую в методы, ожидающие FieldsProvider.
 
 <a name="Fields.Value"></a>
-### func \(Fields\) [Value](<https://github.com/azorg/xlog/blob/main/fields.go#L82>)
+### func \(Fields\) [Value](<https://github.com/azorg/xlog/blob/main/fields.go#L126>)
 
 ```go
 func (fields Fields) Value() slog.Value
@@ -1671,9 +2127,9 @@ func (fields Fields) Value() slog.Value
 Value преобразует Fields в групповое значение с помощью slog.GroupValue\(\)
 
 <a name="FieldsProvider"></a>
-## type [FieldsProvider](<https://github.com/azorg/xlog/blob/main/fields.go#L16-L18>)
+## type [FieldsProvider](<https://github.com/azorg/xlog/blob/main/fields.go#L24-L26>)
 
-FieldsProvider \- общий интерфейс для предоставления атрибутов в виде key/value
+FieldsProvider \- интерфейс для получения атрибутов в виде ключ/значение. Позволяет передавать в методы логирования как готовые карты, так и пользовательские типы, реализующие этот интерфейс.
 
 ```go
 type FieldsProvider interface {
@@ -1681,812 +2137,19 @@ type FieldsProvider interface {
 }
 ```
 
-<a name="HandleFunc"></a>
-## type [HandleFunc](<https://github.com/azorg/xlog/blob/main/middleware.go#L13>)
+<a name="Flags"></a>
+## type [Flags](<https://github.com/azorg/xlog/blob/main/flags.go#L28-L61>)
 
-HandlerFunc \- это тип основной функции Handle\(\) интерфейса slog.Handler для упаковки и отправки записи журнала в заданный канал/файл
+Flags \- структура управления журналированием на основе опций командной строки. Типовое использование:
 
-```go
-type HandleFunc func(context.Context, slog.Record) error
 ```
+flags := xlog.NewFlags() // создать набор опций (*xlog.Flags)
+cfg := xlog.Config{}     // подготовить структуру конфигурации логгера
+xlog.Env(&cfg)           // обогатить cfg переменными окружения
+flag.Parse()             // обогатить flags из опций командной строки
+flags.UpdateConfig(&cfg) // обогатить cfg опциями командной строки
 
-<a name="IdHandler"></a>
-## type [IdHandler](<https://github.com/azorg/xlog/blob/main/idhandler.go#L66-L76>)
-
-IdHandler \- это обертка заданного slog.Handler'а для возможности обогащения журнала дополнительными атрибутами \(goroutine, logId, logSum\). Кроме того, IdHandler поддерживает Middleware для метода Handle интерфейса slog.Handler.
-
-```go
-type IdHandler struct {
-    // contains filtered or unexported fields
-}
-```
-
-<a name="NewIdHandler"></a>
-### func [NewIdHandler](<https://github.com/azorg/xlog/blob/main/idhandler.go#L91-L94>)
-
-```go
-func NewIdHandler(handler slog.Handler, opts *IdOptions, sum uint16, mws ...Middleware) *IdHandler
-```
-
-Создать новый Id\-хендлер обертку для slog.Handler'а, который позволяет добавлять в журнал дополнительные атрибуты "goroutine", "logId" \(на основе UUID\) и "logSum" \(при необходимости\), а также позволяет оборачивать метод Handle\(\) заданого handler'а произвольной цепочной Middleware.
-
-```
-handler - оборачиваемый slog handler
-opts - опции Id-хендлера или nil
-sum - начальное значение контрольной суммы (обычно 0)
-mws - цепочка Middleware для оборачивания метода Hanlde()
-```
-
-<a name="IdHandler.Enabled"></a>
-### func \(\*IdHandler\) [Enabled](<https://github.com/azorg/xlog/blob/main/idhandler.go#L116>)
-
-```go
-func (h *IdHandler) Enabled(ctx context.Context, level slog.Level) bool
-```
-
-Метод Enabled\(\) реализует интерфейс slog.Handler
-
-<a name="IdHandler.Handle"></a>
-### func \(\*IdHandler\) [Handle](<https://github.com/azorg/xlog/blob/main/idhandler.go#L216>)
-
-```go
-func (h *IdHandler) Handle(ctx context.Context, r slog.Record) error
-```
-
-Метод Handle\(\) реализует интерфейс slog.Handler
-
-<a name="IdHandler.WithAttrs"></a>
-### func \(\*IdHandler\) [WithAttrs](<https://github.com/azorg/xlog/blob/main/idhandler.go#L282>)
-
-```go
-func (h *IdHandler) WithAttrs(attrs []slog.Attr) slog.Handler
-```
-
-Метод WithAttrs\(\) реализует интерфейс slog.Handler
-
-<a name="IdHandler.WithGroup"></a>
-### func \(\*IdHandler\) [WithGroup](<https://github.com/azorg/xlog/blob/main/idhandler.go#L342>)
-
-```go
-func (h *IdHandler) WithGroup(name string) slog.Handler
-```
-
-Метод WithGroup\(\) реализует интерфейс slog.Handler
-
-<a name="IdOptions"></a>
-## type [IdOptions](<https://github.com/azorg/xlog/blob/main/idhandler.go#L33-L54>)
-
-Структура конфигурации для IdHandler'а
-
-```go
-type IdOptions struct {
-    // Добавить в журнал идентификатор горутины ("goroutine")
-    GoId bool `json:"goId"`
-
-    // Добавлять UUID идентификатор к каждой записи в журнале ("logId")
-    LogId bool `json:"logId"`
-
-    // Добавить подсчёт контрольной суммы (КС)
-    AddSum bool `json:"addSum"`
-
-    // Вычислять контрольную сумму по всем атрибутам рекурсивно
-    SumFull bool `json:"sumFull"`
-
-    // Включить в расчет контрольной суммы метку времени
-    SumTime bool `json:"sumTime"`
-
-    // Подсчет контрольной суммы с учётом предыдущей записи
-    SumChain bool `json:"sumChain"`
-
-    // Не упаковать КС в последний байт UUID, а добавить ключ "LogSum"
-    SumAlone bool `json:"sumAlone"`
-}
-```
-
-<a name="Logger"></a>
-## type [Logger](<https://github.com/azorg/xlog/blob/main/logger.go#L11-L35>)
-
-Logger описывает полную структуру управления логгером.
-
-```go
-type Logger struct {
-    // Logger - указатель на стандартный slog-логгер.
-    // Допустимо (и рекомендуется) использовать сигнатуры стандартного
-    // пакета "log/slog" при организации процесса логгирования в приложениях,
-    // потому именно данный указатель является основной целью функций (фабрик)
-    // инициализирующих структуру Logger.
-    *slog.Logger
-
-    // Level - структура для безопасного управления уровнем логирования.
-    // Для изменения уровня логирования в процессе
-    // выполнения программы может использоваться её метод Set().
-    // Метод Level() возвращает текущий уровень логирования.
-    Level *slog.LevelVar
-
-    // Writer - это обобщенный интерфейс писателя логов.
-    // Данный интерфейс имеет метод Rotate() который может
-    // использоваться для принудительной ротации логов в приложении,
-    // например, по сигналу SIGHUP.
-    // Метод IsRotatable() возвращает признак возможности ротации файла журнала.
-    // Интерфейс содержит так же стандартный метод Write(),
-    // который может использоваться для прямой записи в канал и/или
-    // в файл журнала.
-    // Пакет xlog имеет фабрику для данных интерфейсов NewWriter().
-    Writer
-}
-```
-
-<a name="Current"></a>
-### func [Current](<https://github.com/azorg/xlog/blob/main/default.go#L58>)
-
-```go
-func Current() *Logger
-```
-
-Current возвращает текущий \(глобальный\) логгер
-
-<a name="Default"></a>
-### func [Default](<https://github.com/azorg/xlog/blob/main/default.go#L27>)
-
-```go
-func Default() *Logger
-```
-
-Default\(\) создает логгер по умолчанию на основе первородного slog логгера по умолчанию \(без каких\-либо опций, с выводом на stdout\), но с возможностью управления уровнем логирования.
-
-<a name="FromSlog"></a>
-### func [FromSlog](<https://github.com/azorg/xlog/blob/main/new.go#L84>)
-
-```go
-func FromSlog(logger *slog.Logger) *Logger
-```
-
-FromSlog создает X\-logger из \*slog.Logger. У результирующего "суррогатного" логгера нет возможности изменять уровень логирования, но можно использовать его "сахарные" методы типа Trace\(\) или Noticef\(\).
-
-<a name="New"></a>
-### func [New](<https://github.com/azorg/xlog/blob/main/new.go#L30>)
-
-```go
-func New(conf Conf, mws ...Middleware) *Logger
-```
-
-New \- создаёт новый X\-logger на основе заданной структуры конфигурации Conf с возможностью вывода журнала в заданный канал \(stdout/stderr\) и/или с записью журнала в заданный файл с возможностью ротации \(при необходимости\), с формированием журнала в заданном формате \(JSON/Text\). Функция является простой надстройкой над NewWriter\(\) и NewEx\(\).
-
-```
-conf - обобщенная конфигурация логгера
-mws - обёртки (middleware) для метода Hanlde() интерфейса slog.Handler
-```
-
-<a name="NewEx"></a>
-### func [NewEx](<https://github.com/azorg/xlog/blob/main/new.go#L60>)
-
-```go
-func NewEx(conf Conf, writer Writer, mws ...Middleware) *Logger
-```
-
-NewEx \- создаёт новый X\-logger на основе заданной структуры конфигурации Conf с выдачей журнала через заданный Writer. Поля Pipe и File структуры conf при это игнорируются, направления вывода журнала определяются только заданным writer. Может быть задана произвольная цепочка Middleware.
-
-```
-conf - обобщенная конфигурация логгера
-writer - заданный писатель логов (в т.ч. возможно с ротацией)
-mws - обёртки (middleware) для метода Hanlde() интерфейса slog.Handler
-```
-
-<a name="NewWithWriter"></a>
-### func [NewWithWriter](<https://github.com/azorg/xlog/blob/main/new.go#L46>)
-
-```go
-func NewWithWriter(conf Conf, writer io.Writer, mws ...Middleware) *Logger
-```
-
-NewWithWriter \- создаёт новый X\-logger на основе заданной структуры конфигурации Conf с возможностью вывода журнала в заданный канал \(stdout/stderr\) и/или с записью журнала в заданный файл с возможностью ротации \(при необходимости\), с формированием журнала в заданном формате \(JSON/Text\), а если указан writer, то с отправкой журналов в заданный io.Writer. Функция является простой надстройкой над NewWriter\(\) и NewEx\(\).
-
-```
-conf - обобщенная конфигурация логгера
-writer - заданный писатель логов
-mws - обёртки (middleware) для метода Hanlde() интерфейса slog.Handler
-```
-
-<a name="With"></a>
-### func [With](<https://github.com/azorg/xlog/blob/main/logger.go#L158>)
-
-```go
-func With(args ...any) *Logger
-```
-
-With создает дочерний логгер с добавлением заданых атрибутов на основе глобального логгера
-
-<a name="WithAttrs"></a>
-### func [WithAttrs](<https://github.com/azorg/xlog/blob/main/logger.go#L142>)
-
-```go
-func WithAttrs(attrs []slog.Attr) *Logger
-```
-
-WithAttrs создает дочерний логгер c добавлением заданных атрибутов на основе глобального логгера
-
-<a name="WithFields"></a>
-### func [WithFields](<https://github.com/azorg/xlog/blob/main/logger.go#L127>)
-
-```go
-func WithFields(fields FieldsProvider) *Logger
-```
-
-WithFields создает дочерний логгер с добавлением заданных атрибутов на основе глобального логгера.
-
-<a name="WithGroup"></a>
-### func [WithGroup](<https://github.com/azorg/xlog/blob/main/logger.go#L174>)
-
-```go
-func WithGroup(name string) *Logger
-```
-
-WithGroup создает дочерний логгер с добавлением группы на основе глобального логгера
-
-<a name="WithMiddleware"></a>
-### func [WithMiddleware](<https://github.com/azorg/xlog/blob/main/logger.go#L193>)
-
-```go
-func WithMiddleware(mws ...Middleware) *Logger
-```
-
-WithMiddleware создает дочерний логгер c добавлением Middleware на основе глобального логгера
-
-<a name="Logger.Alert"></a>
-### func \(\*Logger\) [Alert](<https://github.com/azorg/xlog/blob/main/sugar.go#L128>)
-
-```go
-func (c *Logger) Alert(msg string, args ...any)
-```
-
-Alert записывает сообщение в журнал \(LevelAlert\)
-
-<a name="Logger.Alertf"></a>
-### func \(\*Logger\) [Alertf](<https://github.com/azorg/xlog/blob/main/sugar.go#L268>)
-
-```go
-func (c *Logger) Alertf(format string, args ...any)
-```
-
-Alertf записывает сообщение в традиционный журнал \(LevelAlert\)
-
-<a name="Logger.Crit"></a>
-### func \(\*Logger\) [Crit](<https://github.com/azorg/xlog/blob/main/sugar.go#L118>)
-
-```go
-func (c *Logger) Crit(msg string, args ...any)
-```
-
-Crit записывает сообщение в журнал \(LevelCrit\)
-
-<a name="Logger.Critf"></a>
-### func \(\*Logger\) [Critf](<https://github.com/azorg/xlog/blob/main/sugar.go#L258>)
-
-```go
-func (c *Logger) Critf(format string, args ...any)
-```
-
-Critf записывает сообщение в традиционный журнал \(LevelCrit\)
-
-<a name="Logger.Debug"></a>
-### func \(\*Logger\) [Debug](<https://github.com/azorg/xlog/blob/main/sugar.go#L68>)
-
-```go
-func (c *Logger) Debug(msg string, args ...any)
-```
-
-Debug записывает сообщение в журнал \(LevelDebug\)
-
-<a name="Logger.Debugf"></a>
-### func \(\*Logger\) [Debugf](<https://github.com/azorg/xlog/blob/main/sugar.go#L208>)
-
-```go
-func (c *Logger) Debugf(format string, args ...any)
-```
-
-Debugf записывает сообщение в традиционный журнал \(LevelDebug\)
-
-<a name="Logger.Emerg"></a>
-### func \(\*Logger\) [Emerg](<https://github.com/azorg/xlog/blob/main/sugar.go#L138>)
-
-```go
-func (c *Logger) Emerg(msg string, args ...any)
-```
-
-Emerg записывает сообщение в журнал \(LevelEmerg\)
-
-<a name="Logger.Emergf"></a>
-### func \(\*Logger\) [Emergf](<https://github.com/azorg/xlog/blob/main/sugar.go#L278>)
-
-```go
-func (c *Logger) Emergf(format string, args ...any)
-```
-
-Emergf записывает сообщение в традиционный журнал \(LevelEmerg\)
-
-<a name="Logger.Error"></a>
-### func \(\*Logger\) [Error](<https://github.com/azorg/xlog/blob/main/sugar.go#L108>)
-
-```go
-func (c *Logger) Error(msg string, args ...any)
-```
-
-Error записывает сообщение в журнал \(LevelError\)
-
-<a name="Logger.Errorf"></a>
-### func \(\*Logger\) [Errorf](<https://github.com/azorg/xlog/blob/main/sugar.go#L248>)
-
-```go
-func (c *Logger) Errorf(format string, args ...any)
-```
-
-Errorf записывает сообщение в традиционный журнал \(LevelError\)
-
-<a name="Logger.Fatal"></a>
-### func \(\*Logger\) [Fatal](<https://github.com/azorg/xlog/blob/main/sugar.go#L149>)
-
-```go
-func (c *Logger) Fatal(msg string, args ...any)
-```
-
-Fatal записывает сообщение в журнал \(LevelFatal\) и завершает приложение путем вызова os.Exit\(1\)
-
-<a name="Logger.Fatalf"></a>
-### func \(\*Logger\) [Fatalf](<https://github.com/azorg/xlog/blob/main/sugar.go#L289>)
-
-```go
-func (c *Logger) Fatalf(format string, args ...any)
-```
-
-Fatalf записывает сообщение в традиционный журнал \(LevelFatal\) и завершает приложение путем вызова os.Exit\(1\)
-
-<a name="Logger.Flood"></a>
-### func \(\*Logger\) [Flood](<https://github.com/azorg/xlog/blob/main/sugar.go#L48>)
-
-```go
-func (c *Logger) Flood(msg string, args ...any)
-```
-
-Flood записывает сообщение в журнал \(LevelFlood\)
-
-<a name="Logger.Floodf"></a>
-### func \(\*Logger\) [Floodf](<https://github.com/azorg/xlog/blob/main/sugar.go#L188>)
-
-```go
-func (c *Logger) Floodf(format string, args ...any)
-```
-
-Floodf записывает сообщение в традиционный журнал \(LevelFlood\)
-
-<a name="Logger.GetLevel"></a>
-### func \(\*Logger\) [GetLevel](<https://github.com/azorg/xlog/blob/main/logger.go#L46>)
-
-```go
-func (c *Logger) GetLevel() slog.Level
-```
-
-GetLevel возвращает текущий уровень логирования \- обёртка для вызова c.Leveler.Level\(\)
-
-<a name="Logger.GetLvl"></a>
-### func \(\*Logger\) [GetLvl](<https://github.com/azorg/xlog/blob/main/logger.go#L60>)
-
-```go
-func (c *Logger) GetLvl() string
-```
-
-GetLvl возвращает текущий уровень логирования в виде строки вида "info", "debug" и т.п.
-
-<a name="Logger.Info"></a>
-### func \(\*Logger\) [Info](<https://github.com/azorg/xlog/blob/main/sugar.go#L78>)
-
-```go
-func (c *Logger) Info(msg string, args ...any)
-```
-
-Info записывает сообщение в журнал \(LevelInfo\)
-
-<a name="Logger.Infof"></a>
-### func \(\*Logger\) [Infof](<https://github.com/azorg/xlog/blob/main/sugar.go#L218>)
-
-```go
-func (c *Logger) Infof(format string, args ...any)
-```
-
-Infof записывает сообщение в традиционный журнал \(LevelInfo\)
-
-<a name="Logger.IsRotatable"></a>
-### func \(\*Logger\) [IsRotatable](<https://github.com/azorg/xlog/blob/main/logger.go#L94>)
-
-```go
-func (c *Logger) IsRotatable() bool
-```
-
-IsRotatable возвращает признак возможности ротации файла журнала
-
-<a name="Logger.Log"></a>
-### func \(\*Logger\) [Log](<https://github.com/azorg/xlog/blob/main/sugar.go#L33-L35>)
-
-```go
-func (c *Logger) Log(ctx context.Context, level slog.Level, msg string, args ...any) error
-```
-
-Log записывает сообщение в структурированный журнал с заданным уровнем журналирования и заданным контекстом
-
-<a name="Logger.LogAttrs"></a>
-### func \(\*Logger\) [LogAttrs](<https://github.com/azorg/xlog/blob/main/sugar.go#L17-L19>)
-
-```go
-func (c *Logger) LogAttrs(ctx context.Context, level slog.Level, msg string, attrs ...slog.Attr) error
-```
-
-LogAttr записывает сообщение с атрибутами в структурированный журнал с заданным уровнем журналирования и заданным контекстом
-
-<a name="Logger.Logf"></a>
-### func \(\*Logger\) [Logf](<https://github.com/azorg/xlog/blob/main/sugar.go#L177>)
-
-```go
-func (c *Logger) Logf(level slog.Level, format string, args ...any)
-```
-
-Log записывает сообщение в традиционный журнал с заданным уровнем журналирования
-
-<a name="Logger.Notice"></a>
-### func \(\*Logger\) [Notice](<https://github.com/azorg/xlog/blob/main/sugar.go#L88>)
-
-```go
-func (c *Logger) Notice(msg string, args ...any)
-```
-
-Notice записывает сообщение в журнал \(LevelNotice\)
-
-<a name="Logger.Noticef"></a>
-### func \(\*Logger\) [Noticef](<https://github.com/azorg/xlog/blob/main/sugar.go#L228>)
-
-```go
-func (c *Logger) Noticef(format string, args ...any)
-```
-
-Noticef записывает сообщение в традиционный журнал \(LevelNotice\)
-
-<a name="Logger.Panic"></a>
-### func \(\*Logger\) [Panic](<https://github.com/azorg/xlog/blob/main/sugar.go#L163>)
-
-```go
-func (c *Logger) Panic(msg string)
-```
-
-Fatal записывает сообщение в журнал \(LevelPanic\) и завершает приложение путем вызова panic\(\)
-
-<a name="Logger.Rotate"></a>
-### func \(\*Logger\) [Rotate](<https://github.com/azorg/xlog/blob/main/logger.go#L78>)
-
-```go
-func (c *Logger) Rotate() error
-```
-
-Rotate производит ротацию файла журнала \(если это возможно\) \- обёртка для вызова c.Writer.Rotable\(\)/c.Writer.Rotate\(\). К примеру, в реальных приложениях возможна организации ротация логов по сигналу SIGHUP.
-
-<a name="Logger.SetDefault"></a>
-### func \(\*Logger\) [SetDefault](<https://github.com/azorg/xlog/blob/main/default.go#L46>)
-
-```go
-func (c *Logger) SetDefault()
-```
-
-SetDefault устанавливает заданный логгер текущим
-
-<a name="Logger.SetDefaultLogs"></a>
-### func \(\*Logger\) [SetDefaultLogs](<https://github.com/azorg/xlog/blob/main/default.go#L52>)
-
-```go
-func (c *Logger) SetDefaultLogs()
-```
-
-SetDefaultLogs устанавливает данный логгер текущим, в том числе log/slog логгером по умолчанию
-
-<a name="Logger.SetLevel"></a>
-### func \(\*Logger\) [SetLevel](<https://github.com/azorg/xlog/blob/main/logger.go#L53>)
-
-```go
-func (c *Logger) SetLevel(level slog.Level)
-```
-
-SetLevel обновляет уровень логирования \- обёртка для вызова c.Leveler.Update\(\)
-
-<a name="Logger.SetLvl"></a>
-### func \(\*Logger\) [SetLvl](<https://github.com/azorg/xlog/blob/main/logger.go#L68>)
-
-```go
-func (c *Logger) SetLvl(level string)
-```
-
-SetLvl обновляет уровень логирования на основе строки идентификатора типа "trace", "error" и т.п.
-
-<a name="Logger.Slog"></a>
-### func \(\*Logger\) [Slog](<https://github.com/azorg/xlog/blob/main/logger.go#L38>)
-
-```go
-func (c *Logger) Slog() *slog.Logger
-```
-
-Slog возвращает текущий указатель \*slog.Logger
-
-<a name="Logger.Trace"></a>
-### func \(\*Logger\) [Trace](<https://github.com/azorg/xlog/blob/main/sugar.go#L58>)
-
-```go
-func (c *Logger) Trace(msg string, args ...any)
-```
-
-Trace записывает сообщение в журнал \(LevelTrace\)
-
-<a name="Logger.Tracef"></a>
-### func \(\*Logger\) [Tracef](<https://github.com/azorg/xlog/blob/main/sugar.go#L198>)
-
-```go
-func (c *Logger) Tracef(format string, args ...any)
-```
-
-Tracef записывает сообщение в традиционный журнал \(LevelTrace\)
-
-<a name="Logger.Warn"></a>
-### func \(\*Logger\) [Warn](<https://github.com/azorg/xlog/blob/main/sugar.go#L98>)
-
-```go
-func (c *Logger) Warn(msg string, args ...any)
-```
-
-Warn записывает сообщение в журнал \(LevelWarn\)
-
-<a name="Logger.Warnf"></a>
-### func \(\*Logger\) [Warnf](<https://github.com/azorg/xlog/blob/main/sugar.go#L238>)
-
-```go
-func (c *Logger) Warnf(format string, args ...any)
-```
-
-Warnf записывает сообщение в традиционный журнал \(LevelWarn\)
-
-<a name="Logger.With"></a>
-### func \(\*Logger\) [With](<https://github.com/azorg/xlog/blob/main/logger.go#L148>)
-
-```go
-func (c *Logger) With(args ...any) *Logger
-```
-
-With создает дочерний логгер с добавлением заданных атрибутов. Метод аналогичен методу With для \*slog.Logger.
-
-<a name="Logger.WithAttrs"></a>
-### func \(\*Logger\) [WithAttrs](<https://github.com/azorg/xlog/blob/main/logger.go#L132>)
-
-```go
-func (c *Logger) WithAttrs(attrs []slog.Attr) *Logger
-```
-
-WithAttrs создает дочерний логгер c добавлением заданных атрибутов
-
-<a name="Logger.WithFields"></a>
-### func \(\*Logger\) [WithFields](<https://github.com/azorg/xlog/blob/main/logger.go#L117>)
-
-```go
-func (c *Logger) WithFields(fields ...FieldsProvider) *Logger
-```
-
-With создает дочерний логгер с добавлением заданных атрибутов
-
-<a name="Logger.WithGroup"></a>
-### func \(\*Logger\) [WithGroup](<https://github.com/azorg/xlog/blob/main/logger.go#L164>)
-
-```go
-func (c *Logger) WithGroup(name string) *Logger
-```
-
-WithGroup создает дочерний логгер с добавлением группы. Метод аналогичен методу WithGroup для \*slog.Logger.
-
-<a name="Logger.WithMiddleware"></a>
-### func \(\*Logger\) [WithMiddleware](<https://github.com/azorg/xlog/blob/main/logger.go#L179>)
-
-```go
-func (c *Logger) WithMiddleware(mws ...Middleware) *Logger
-```
-
-WithMiddleware создает дочерний логгер c добавлением Middleware
-
-<a name="Middleware"></a>
-## type [Middleware](<https://github.com/azorg/xlog/blob/main/middleware.go#L17>)
-
-Middleware \- описывает тип функции для построения обёрток для slog.Handler'в \(т.н. middleware\)
-
-```go
-type Middleware func(next HandleFunc) HandleFunc
-```
-
-<a name="NewMiddleware"></a>
-### func [NewMiddleware](<https://github.com/azorg/xlog/blob/main/middleware.go#L40>)
-
-```go
-func NewMiddleware(mwf MiddlewareFunc) Middleware
-```
-
-NewMiddleware создает новый Middleware на основе заданного метода\-обёртки с использованием замыканий
-
-```
-mwf - метод обёртки типа MiddlewareFunc
-```
-
-<a name="NewMiddlewareForError"></a>
-### func [NewMiddlewareForError](<https://github.com/azorg/xlog/blob/main/middleware.go#L139>)
-
-```go
-func NewMiddlewareForError(logErr *Logger) Middleware
-```
-
-Пример Middleware, который все сообщения с ошибками \(с атрибутом "err"\) дополнительно направляет в заданный логгер. Данная функция приведена скорее для примера использования Middleware, чем для практического применения.
-
-<a name="NewMiddlewareMulti"></a>
-### func [NewMiddlewareMulti](<https://github.com/azorg/xlog/blob/main/middleware.go#L92>)
-
-```go
-func NewMiddlewareMulti(log *Logger) Middleware
-```
-
-Пример Middleware, который дублирует вывод записей в дополнительный логгер \(имитация режима "Multi Handler"\)
-
-```
-log - дополнительный логгер в который направляются сообщения
-```
-
-<a name="NewMiddlewareNoPasswd"></a>
-### func [NewMiddlewareNoPasswd](<https://github.com/azorg/xlog/blob/main/middleware.go#L176>)
-
-```go
-func NewMiddlewareNoPasswd() Middleware
-```
-
-Пример middleware, который заменяет значения атрибутов passwd, password на \*\*\*\*\*\*\*\*. Данная функция приведена скорее для примера использования Middleware, чем для практического применения.
-
-<a name="NewMiddlewareRateLimit"></a>
-### func [NewMiddlewareRateLimit](<https://github.com/azorg/xlog/blob/main/ratelimit.go#L307>)
-
-```go
-func NewMiddlewareRateLimit(conf RateLimitConf) Middleware
-```
-
-NewMiddlewareRateLimit возвращает Middleware для реализации ограничителя большого числа повторяющихся в журнале сообщений т.н. RateLimiter'а.
-
-Определение повторов сообщений производится по уровню логированию \(level\) и тексту сообщения \(msg\).
-
-```
-conf - конфигурация RateLimeter'а
-```
-
-<a name="NewMiddlewareWithFields"></a>
-### func [NewMiddlewareWithFields](<https://github.com/azorg/xlog/blob/main/middleware.go#L108>)
-
-```go
-func NewMiddlewareWithFields(fields FieldsProvider) Middleware
-```
-
-Пример Middleware, который добавляет \(в начало\) записи заданные дополнительные поля. Пример не корректно работает с группами \- все поля добавляются в последнюю открытую группу. Данная функция приведена скорее для примера использования Middleware, чем для практического применения.
-
-<a name="MiddlewareFunc"></a>
-## type [MiddlewareFunc](<https://github.com/azorg/xlog/blob/main/middleware.go#L23-L25>)
-
-MiddlewareFunc \- описывает метод обёртку для построения Middleware
-
-Функция может обрабатывать входные значение ctx и r, после чего может вызывать следующий в цепочке Middleware или Handle.
-
-```go
-type MiddlewareFunc func(
-    ctx context.Context, r slog.Record,
-    next HandleFunc) error
-```
-
-<a name="MiddlewareHandler"></a>
-## type [MiddlewareHandler](<https://github.com/azorg/xlog/blob/main/middleware.go#L28-L31>)
-
-Вспомогательная обёртка для создания Handler'ов с Middleware
-
-```go
-type MiddlewareHandler struct {
-    // contains filtered or unexported fields
-}
-```
-
-<a name="NewMiddlewareHandler"></a>
-### func [NewMiddlewareHandler](<https://github.com/azorg/xlog/blob/main/middleware.go#L49>)
-
-```go
-func NewMiddlewareHandler(handler slog.Handler, mws ...Middleware) *MiddlewareHandler
-```
-
-Создать обертку MiddlewareHandler'а с заданными middleware\(s\)
-
-<a name="MiddlewareHandler.Enabled"></a>
-### func \(\*MiddlewareHandler\) [Enabled](<https://github.com/azorg/xlog/blob/main/middleware.go#L54>)
-
-```go
-func (h *MiddlewareHandler) Enabled(ctx context.Context, level slog.Level) bool
-```
-
-Enabled\(\) требуется для интерфейса slog.Handler
-
-<a name="MiddlewareHandler.Handle"></a>
-### func \(\*MiddlewareHandler\) [Handle](<https://github.com/azorg/xlog/blob/main/middleware.go#L59>)
-
-```go
-func (h *MiddlewareHandler) Handle(ctx context.Context, r slog.Record) error
-```
-
-Handle\(\) требуется для интерфейса slog.Handler
-
-<a name="MiddlewareHandler.WithAttrs"></a>
-### func \(\*MiddlewareHandler\) [WithAttrs](<https://github.com/azorg/xlog/blob/main/middleware.go#L73>)
-
-```go
-func (h *MiddlewareHandler) WithAttrs(attrs []slog.Attr) slog.Handler
-```
-
-WithAttrs\(\) требуется для интерфейса slog.Handler
-
-<a name="MiddlewareHandler.WithGroup"></a>
-### func \(\*MiddlewareHandler\) [WithGroup](<https://github.com/azorg/xlog/blob/main/middleware.go#L81>)
-
-```go
-func (h *MiddlewareHandler) WithGroup(name string) slog.Handler
-```
-
-WithGroup\(\) требуется для интерфейса slog.Handler
-
-<a name="MultiWriter"></a>
-## type [MultiWriter](<https://github.com/azorg/xlog/blob/main/multiwriter.go#L11>)
-
-MultiWriter \- это обёртка для io.Writer для направления журналов по нескольким направлениям. Может использоваться, если необходимо отправлять журналы по нескольким направлениям одновременно \(например syslog \+ NATS\).
-
-```go
-type MultiWriter []io.Writer
-```
-
-<a name="NewMultiWriter"></a>
-### func [NewMultiWriter](<https://github.com/azorg/xlog/blob/main/multiwriter.go#L19>)
-
-```go
-func NewMultiWriter() MultiWriter
-```
-
-NewMultiWriter cоздает "пустой" MutliWriter. Далее в MultiWriter могут быть добавлены io.Writer'а с помощью метода Add.
-
-<a name="MultiWriter.Add"></a>
-### func \(MultiWriter\) [Add](<https://github.com/azorg/xlog/blob/main/multiwriter.go#L22>)
-
-```go
-func (mw MultiWriter) Add(w io.Writer)
-```
-
-Add добавляет заданный io.Writer в MultiWriter
-
-<a name="MultiWriter.Write"></a>
-### func \(MultiWriter\) [Write](<https://github.com/azorg/xlog/blob/main/multiwriter.go#L27>)
-
-```go
-func (mw MultiWriter) Write(data []byte) (int, error)
-```
-
-Write реализует интерфейс io.Writer для MultiWriter'а. Производится последовательная запись данных data во все io.Writer'ы MultiWriter'а. Ошибки не возвращаются.
-
-<a name="Opt"></a>
-## type [Opt](<https://github.com/azorg/xlog/blob/main/flag.go#L25-L57>)
-
-Структура управления журналированием на основе опций командной строки. Типовое использование:
-
-```
-opt := xlog.NewOpt()  // создать набор опций (*xlog.Opt)
-conf := xlog.Conf{}   // подготовить структуру конфигурации логгера
-xlog.Env(&conf)       // обогатить conf переменными окружения
-flag.Parse()          // обогатить opt из опций командной строки
-opt.UpdateConf(&conf) // обогатить conf опциями командной строки
-
-log := xlog.New(conf) // создать логгер (*xlog.Logger)
+log := xlog.New(cfg) // создать логгер (*xlog.Logger)
 logger := log.Logger  // получить указатель на *slog.Logger
 
 log.Notice("Привет, Логгер", "version", "1.0.0")
@@ -2495,7 +2158,7 @@ mylog.Info("application started")
 ```
 
 ```go
-type Opt struct {
+type Flags struct {
     Level                  string // -log-level
     Pipe                   string // -log-pipe
     File                   string // -log-file
@@ -2514,6 +2177,7 @@ type Opt struct {
     Src                    string // -log-src
     SrcPkg                 string // -log-src-pkg
     SrcFunc                string // -log-src-func
+    Source                 bool   // -log-source
     SrcExt                 string // -log-src-ext
     Color                  string // -log-color
     LevelOff               string // -log-level-off
@@ -2530,17 +2194,30 @@ type Opt struct {
 }
 ```
 
-<a name="NewOpt"></a>
-### func [NewOpt](<https://github.com/azorg/xlog/blob/main/flag.go#L99>)
+<a name="FlagSet"></a>
+### func [FlagSet](<https://github.com/azorg/xlog/blob/main/flags.go#L117>)
 
 ```go
-func NewOpt(prefixOpt ...string) *Opt
+func FlagSet(fs *flag.FlagSet, prefix ...string) *Flags
 ```
 
-NewOpt создаёт набор опций командной строки с параметрами логгера. После создания опций Opt можно использовать стандартный вызов flag.Parse\(\) для заполнения полей структуры. Булевы переменные обрабатываются так же как и переменные окружения.
+FlagSet создаёт набор опций командной строки с параметрами логгера для заданного flag.FlagSet.
+
+Данная расширенная версия функции NewFlags может использоваться в мультифункциональных приложениях, где апплеты могут иметь индивидуальные опции командной строки для настройки собственного логгера.
+
+<a name="NewFlags"></a>
+### func [NewFlags](<https://github.com/azorg/xlog/blob/main/flags.go#L107>)
+
+```go
+func NewFlags(prefix ...string) *Flags
+```
+
+NewFlags создаёт набор опций командной строки с параметрами логгера. После создания опций Flags можно использовать стандартный вызов flag.Parse\(\) для заполнения полей структуры. Булевы переменные обрабатываются так же как и переменные окружения.
+
+Данная функция вызывает функцию FlagSet с передачей глобального набора флагов flag.CommandLine в качестве первого аргумента.
 
 ```
-prefixOpt - опциональный префикс (по умолчанию "log-")
+prefix - опциональный префикс (по умолчанию "log-")
 ```
 
 Приложения могут включить в свой usage\-вывод следующий текст:
@@ -2565,6 +2242,7 @@ prefixOpt - опциональный префикс (по умолчанию "lo
 -log-src-pkg <on/off>                - force on/off log source directory/file name and line number
 -log-src-func <on/off>               - force on/off log function name
 -log-src-ext <on/off>                - force enable/disable show ".go" extension of source file name
+-log-source                          - force log source info (package/file/function)
 -log-color <on/off>                  - force enable/disable tinted colors (ANSI/Escape)
 -log-level-off <true/false>          - force disable/enable level output
 -log-rate-limit <on/off>             - force enable/disable rate limiter
@@ -2579,17 +2257,1186 @@ prefixOpt - опциональный префикс (по умолчанию "lo
 -log-rotate-compress <on/off>        - on/off compress (gzip)
 ```
 
-<a name="Opt.UpdateConf"></a>
-### func \(\*Opt\) [UpdateConf](<https://github.com/azorg/xlog/blob/main/flag.go#L144>)
+<a name="Flags.UpdateConfig"></a>
+### func \(\*Flags\) [UpdateConfig](<https://github.com/azorg/xlog/blob/main/flags.go#L169>)
 
 ```go
-func (opt *Opt) UpdateConf(conf *Conf)
+func (f *Flags) UpdateConfig(cfg *Config)
 ```
 
-UpdateConf обогащает структуру конфигурации логгера опциями командной строки. Если соответствующие опции командной строки не заданы, то поля структуры конфигурации conf не модифицируются.
+UpdateConfig обогащает структуру конфигурации логгера опциями командной строки. Если соответствующие опции командной строки не заданы, то поля структуры конфигурации cfg не модифицируются.
 
-<a name="RateLimitConf"></a>
-## type [RateLimitConf](<https://github.com/azorg/xlog/blob/main/conf.go#L220-L248>)
+<a name="HandleFunc"></a>
+## type [HandleFunc](<https://github.com/azorg/xlog/blob/main/middleware.go#L20>)
+
+HandlerFunc \- это тип основной функции Handle\(\) интерфейса slog.Handler для упаковки и отправки записи журнала в заданный канал/файл
+
+```go
+type HandleFunc func(context.Context, slog.Record) error
+```
+
+<a name="IdHandler"></a>
+## type [IdHandler](<https://github.com/azorg/xlog/blob/main/idhandler.go#L65-L75>)
+
+IdHandler \- это обертка заданного slog.Handler'а для возможности обогащения журнала дополнительными атрибутами \(goroutine, logId, logSum\). Кроме того, IdHandler поддерживает Middleware для метода Handle интерфейса slog.Handler.
+
+```go
+type IdHandler struct {
+    // contains filtered or unexported fields
+}
+```
+
+<a name="NewIdHandler"></a>
+### func [NewIdHandler](<https://github.com/azorg/xlog/blob/main/idhandler.go#L90-L93>)
+
+```go
+func NewIdHandler(handler slog.Handler, opts *IdOptions, sum uint16, mws ...Middleware) *IdHandler
+```
+
+NewIdHandler создает новый Id\-хендлер обертку для slog.Handler'а, который позволяет добавлять в журнал дополнительные атрибуты "goroutine", "logId" \(на основе UUID\) и "logSum" \(при необходимости\), а также позволяет оборачивать метод Handle\(\) заданного handler'а произвольной цепочной Middleware.
+
+```
+handler - оборачиваемый slog handler
+opts - опции Id-хендлера или nil
+sum - начальное значение контрольной суммы (обычно 0)
+mws - цепочка Middleware для оборачивания метода Handle()
+```
+
+<a name="IdHandler.Enabled"></a>
+### func \(\*IdHandler\) [Enabled](<https://github.com/azorg/xlog/blob/main/idhandler.go#L116>)
+
+```go
+func (h *IdHandler) Enabled(ctx context.Context, level slog.Level) bool
+```
+
+Метод Enabled\(\) реализует интерфейс slog.Handler
+
+<a name="IdHandler.Handle"></a>
+### func \(\*IdHandler\) [Handle](<https://github.com/azorg/xlog/blob/main/idhandler.go#L222>)
+
+```go
+func (h *IdHandler) Handle(ctx context.Context, r slog.Record) error
+```
+
+Handle\(\) является методом интерфейса slog.Handler
+
+<a name="IdHandler.WithAttrs"></a>
+### func \(\*IdHandler\) [WithAttrs](<https://github.com/azorg/xlog/blob/main/idhandler.go#L293>)
+
+```go
+func (h *IdHandler) WithAttrs(attrs []slog.Attr) slog.Handler
+```
+
+Метод WithAttrs\(\) реализует интерфейс slog.Handler
+
+<a name="IdHandler.WithGroup"></a>
+### func \(\*IdHandler\) [WithGroup](<https://github.com/azorg/xlog/blob/main/idhandler.go#L355>)
+
+```go
+func (h *IdHandler) WithGroup(name string) slog.Handler
+```
+
+Метод WithGroup\(\) реализует интерфейс slog.Handler
+
+<a name="IdOptions"></a>
+## type [IdOptions](<https://github.com/azorg/xlog/blob/main/idhandler.go#L29-L51>)
+
+Структура конфигурации для IdHandler'а
+
+```go
+type IdOptions struct {
+
+    // Добавить в журнал идентификатор горутины ("goroutine")
+    GoId bool `json:"go-id"`
+
+    // Добавлять UUID идентификатор к каждой записи в журнале ("logId")
+    LogId bool `json:"log-id"`
+
+    // Добавить подсчёт контрольной суммы (КС)
+    AddSum bool `json:"add-sum"`
+
+    // Вычислять контрольную сумму по всем атрибутам рекурсивно
+    SumFull bool `json:"sum-full"`
+
+    // Включить в расчет контрольной суммы метку времени
+    SumTime bool `json:"sum-time"`
+
+    // Подсчет контрольной суммы с учётом предыдущей записи
+    SumChain bool `json:"sum-chain"`
+
+    // Не упаковать КС в последний байт UUID, а добавить ключ "LogSum"
+    SumAlone bool `json:"sum-alone"`
+}
+```
+
+<a name="Level"></a>
+## type [Level](<https://github.com/azorg/xlog/blob/main/level.go#L83>)
+
+Level описывает уровень логирования. Указатель на Level соответствует интерфейсу slog.Leveler. Метод String предоставляет уровень в форме метки журнала.
+
+```go
+type Level slog.Level
+```
+
+<a name="Level.Level"></a>
+### func \(\*Level\) [Level](<https://github.com/azorg/xlog/blob/main/level.go#L89>)
+
+```go
+func (l *Level) Level() slog.Level
+```
+
+Level возвращает slog.Level. Метод интерфейса slog.Leveler.
+
+<a name="Level.String"></a>
+### func \(Level\) [String](<https://github.com/azorg/xlog/blob/main/level.go#L100>)
+
+```go
+func (level Level) String() string
+```
+
+String преобразует уровень логирования к строке/метке для представления в журнале \("INFO", "ERROR" и др.\) в стиле slog подобно одноименному методам String\(\) типов slog.Level/slog.LevelVar. Поддерживаются дополнительные уровни \(TRACE, NOTICE, CRIT и др.\). Для неизвестных уровней может быть вывод вида DEBUG\-2 или INFO\+1. Поведение копирует метод String для типа slog.Level, но добавляет новые уровни.
+
+<a name="Logger"></a>
+## type [Logger](<https://github.com/azorg/xlog/blob/main/logger.go#L11-L36>)
+
+Logger описывает полную структуру управления логгером.
+
+```go
+type Logger struct {
+
+    // Logger - указатель на стандартный slog-логгер.
+    // Допустимо (и рекомендуется) использовать сигнатуры стандартного
+    // пакета "log/slog" при организации процесса логгирования в приложениях,
+    // потому именно данный указатель является основной целью функций (фабрик)
+    // инициализирующих структуру Logger.
+    *slog.Logger
+
+    // Level - структура для безопасного управления уровнем логирования.
+    // Для изменения уровня логирования в процессе
+    // выполнения программы может использоваться её метод Set().
+    // Метод Level() возвращает текущий уровень логирования.
+    Level *slog.LevelVar
+
+    // Writer - это обобщенный интерфейс писателя логов.
+    // Данный интерфейс имеет метод Rotate() который может
+    // использоваться для принудительной ротации логов в приложении,
+    // например, по сигналу SIGHUP.
+    // Метод IsRotatable() возвращает признак возможности ротации файла журнала.
+    // Интерфейс содержит так же стандартный метод Write(),
+    // который может использоваться для прямой записи в канал и/или
+    // в файл журнала.
+    // Пакет имеет фабрику для данных интерфейсов NewWriter().
+    Writer
+}
+```
+
+<a name="Current"></a>
+### func [Current](<https://github.com/azorg/xlog/blob/main/default.go#L64>)
+
+```go
+func Current() *Logger
+```
+
+Current возвращает текущий \(глобальный\) логгер
+
+<a name="Default"></a>
+### func [Default](<https://github.com/azorg/xlog/blob/main/default.go#L27>)
+
+```go
+func Default() *Logger
+```
+
+Default\(\) создает логгер по умолчанию на основе первородного slog логгера по умолчанию \(без каких\-либо опций, с выводом на stdout\), но с возможностью управления уровнем логирования.
+
+<a name="FromSlog"></a>
+### func [FromSlog](<https://github.com/azorg/xlog/blob/main/new.go#L85>)
+
+```go
+func FromSlog(logger *slog.Logger) *Logger
+```
+
+FromSlog создает X\-logger из \*slog.Logger. У результирующего "суррогатного" логгера нет возможности изменять уровень логирования, но можно использовать его "сахарные" методы типа Trace\(\) или Noticef\(\).
+
+<a name="New"></a>
+### func [New](<https://github.com/azorg/xlog/blob/main/new.go#L30>)
+
+```go
+func New(cfg Config, mws ...Middleware) *Logger
+```
+
+New \- создаёт новый X\-logger на основе заданной структуры конфигурации Config с возможностью вывода журнала в заданный канал \(stdout/stderr\) и/или с записью журнала в заданный файл с возможностью ротации \(при необходимости\), с формированием журнала в заданном формате \(JSON/Text\). Функция является простой надстройкой над NewWriter\(\) и NewEx\(\).
+
+```
+cfg - обобщенная конфигурация логгера
+mws - обёртки (middleware) для метода Handle() интерфейса slog.Handler
+```
+
+<a name="NewEx"></a>
+### func [NewEx](<https://github.com/azorg/xlog/blob/main/new.go#L60>)
+
+```go
+func NewEx(cfg Config, writer Writer, mws ...Middleware) *Logger
+```
+
+NewEx \- создаёт новый X\-logger на основе заданной структуры конфигурации Config с выдачей журнала через заданный Writer. Поля Pipe и File структуры cfg при этом игнорируются, направления вывода журнала определяются только заданным writer. Может быть задана произвольная цепочка Middleware.
+
+```
+cfg - обобщенная конфигурация логгера
+writer - заданный писатель логов (в т.ч. возможно с ротацией)
+mws - обёртки (middleware) для метода Handle() интерфейса slog.Handler
+```
+
+<a name="NewNop"></a>
+### func [NewNop](<https://github.com/azorg/xlog/blob/main/nop.go#L14>)
+
+```go
+func NewNop() *Logger
+```
+
+NewNop возвращает логгер, который игнорирует все записи на любом уровне. Полезно для тестов или полного отключения логирования. Методы WithXXX для Nop логгера не имеют смысла.
+
+<a name="NewWithWriter"></a>
+### func [NewWithWriter](<https://github.com/azorg/xlog/blob/main/new.go#L46>)
+
+```go
+func NewWithWriter(cfg Config, writer io.Writer, mws ...Middleware) *Logger
+```
+
+NewWithWriter \- создаёт новый X\-logger на основе заданной структуры конфигурации Config с возможностью вывода журнала в заданный канал \(stdout/stderr\) и/или с записью журнала в заданный файл с возможностью ротации \(при необходимости\), с формированием журнала в заданном формате \(JSON/Text\), а если указан writer, то с отправкой журналов в заданный io.Writer. Функция является простой надстройкой над NewWriter\(\) и NewEx\(\).
+
+```
+cfg - обобщенная конфигурация логгера
+writer - заданный писатель логов
+mws - обёртки (middleware) для метода Handle() интерфейса slog.Handler
+```
+
+<a name="With"></a>
+### func [With](<https://github.com/azorg/xlog/blob/main/api.go#L38>)
+
+```go
+func With(args ...any) *Logger
+```
+
+With создает дочерний логгер с добавлением заданных атрибутов на основе глобального логгера
+
+<a name="WithAttrs"></a>
+### func [WithAttrs](<https://github.com/azorg/xlog/blob/main/api.go#L22>)
+
+```go
+func WithAttrs(attrs []slog.Attr) *Logger
+```
+
+WithAttrs создает дочерний логгер с добавлением заданных атрибутов на основе глобального логгера
+
+<a name="WithFields"></a>
+### func [WithFields](<https://github.com/azorg/xlog/blob/main/fields.go#L175>)
+
+```go
+func WithFields(fields ...FieldsProvider) *Logger
+```
+
+WithFields создает дочерний логгер с добавлением заданных атрибутов на основе глобального логгера
+
+```
+fields - интерфейс для получения дополнительных атрибутов
+```
+
+<a name="WithGroup"></a>
+### func [WithGroup](<https://github.com/azorg/xlog/blob/main/api.go#L54>)
+
+```go
+func WithGroup(name string) *Logger
+```
+
+WithGroup создает дочерний логгер с добавлением группы на основе глобального логгера
+
+<a name="WithLogValuer"></a>
+### func [WithLogValuer](<https://github.com/azorg/xlog/blob/main/api.go#L84-L85>)
+
+```go
+func WithLogValuer(valuer slog.LogValuer, groups ...string) *Logger
+```
+
+WithLogValuer создаёт дочерний логгер с атрибутами из LogValuer на основе логгера по умолчанию. Это дополнительный метод обогащения логгера для любых типов, реализующих slog.LogValuer.
+
+<a name="WithMiddleware"></a>
+### func [WithMiddleware](<https://github.com/azorg/xlog/blob/main/api.go#L104>)
+
+```go
+func WithMiddleware(mws ...Middleware) *Logger
+```
+
+WithMiddleware создает дочерний логгер с добавлением Middleware на основе глобального логгера
+
+<a name="Logger.Alert"></a>
+### func \(\*Logger\) [Alert](<https://github.com/azorg/xlog/blob/main/api_generated.go#L565>)
+
+```go
+func (log *Logger) Alert(msg string, args ...any)
+```
+
+Alert логирует на уровне LevelAlert
+
+Пример: log.Alert\("message", "key", value\)
+
+<a name="Logger.AlertContext"></a>
+### func \(\*Logger\) [AlertContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L572>)
+
+```go
+func (log *Logger) AlertContext(ctx context.Context, msg string, args ...any)
+```
+
+AlertContext логирует на уровне LevelAlert с передачей контекста
+
+Пример: log.AlertContext\(ctx, "message", "key", value\)
+
+<a name="Logger.Alertf"></a>
+### func \(\*Logger\) [Alertf](<https://github.com/azorg/xlog/blob/main/api_generated.go#L597>)
+
+```go
+func (log *Logger) Alertf(format string, args ...any)
+```
+
+Alertf логирует форматированное сообщение на уровне Alert. Использует синтаксис форматирования как в fmt.Printf.
+
+Пример: log.Alertf\("user %s logged in", username\)
+
+<a name="Logger.AlertfContext"></a>
+### func \(\*Logger\) [AlertfContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L605>)
+
+```go
+func (log *Logger) AlertfContext(ctx context.Context, format string, args ...any)
+```
+
+AlertfContext логирует форматированное сообщение на уровне LevelAlert с передачей контекста
+
+Пример: log.AlertfContext\(ctx, "user %s logged in", username\)
+
+<a name="Logger.Crit"></a>
+### func \(\*Logger\) [Crit](<https://github.com/azorg/xlog/blob/main/api_generated.go#L497>)
+
+```go
+func (log *Logger) Crit(msg string, args ...any)
+```
+
+Crit логирует на уровне LevelCrit
+
+Пример: log.Crit\("message", "key", value\)
+
+<a name="Logger.CritContext"></a>
+### func \(\*Logger\) [CritContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L504>)
+
+```go
+func (log *Logger) CritContext(ctx context.Context, msg string, args ...any)
+```
+
+CritContext логирует на уровне LevelCrit с передачей контекста
+
+Пример: log.CritContext\(ctx, "message", "key", value\)
+
+<a name="Logger.Critf"></a>
+### func \(\*Logger\) [Critf](<https://github.com/azorg/xlog/blob/main/api_generated.go#L529>)
+
+```go
+func (log *Logger) Critf(format string, args ...any)
+```
+
+Critf логирует форматированное сообщение на уровне Crit. Использует синтаксис форматирования как в fmt.Printf.
+
+Пример: log.Critf\("user %s logged in", username\)
+
+<a name="Logger.CritfContext"></a>
+### func \(\*Logger\) [CritfContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L537>)
+
+```go
+func (log *Logger) CritfContext(ctx context.Context, format string, args ...any)
+```
+
+CritfContext логирует форматированное сообщение на уровне LevelCrit с передачей контекста
+
+Пример: log.CritfContext\(ctx, "user %s logged in", username\)
+
+<a name="Logger.Debug"></a>
+### func \(\*Logger\) [Debug](<https://github.com/azorg/xlog/blob/main/api_generated.go#L157>)
+
+```go
+func (log *Logger) Debug(msg string, args ...any)
+```
+
+Debug логирует на уровне LevelDebug
+
+Пример: log.Debug\("message", "key", value\)
+
+<a name="Logger.DebugContext"></a>
+### func \(\*Logger\) [DebugContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L164>)
+
+```go
+func (log *Logger) DebugContext(ctx context.Context, msg string, args ...any)
+```
+
+DebugContext логирует на уровне LevelDebug с передачей контекста
+
+Пример: log.DebugContext\(ctx, "message", "key", value\)
+
+<a name="Logger.Debugf"></a>
+### func \(\*Logger\) [Debugf](<https://github.com/azorg/xlog/blob/main/api_generated.go#L189>)
+
+```go
+func (log *Logger) Debugf(format string, args ...any)
+```
+
+Debugf логирует форматированное сообщение на уровне Debug. Использует синтаксис форматирования как в fmt.Printf.
+
+Пример: log.Debugf\("user %s logged in", username\)
+
+<a name="Logger.DebugfContext"></a>
+### func \(\*Logger\) [DebugfContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L197>)
+
+```go
+func (log *Logger) DebugfContext(ctx context.Context, format string, args ...any)
+```
+
+DebugfContext логирует форматированное сообщение на уровне LevelDebug с передачей контекста
+
+Пример: log.DebugfContext\(ctx, "user %s logged in", username\)
+
+<a name="Logger.Emerg"></a>
+### func \(\*Logger\) [Emerg](<https://github.com/azorg/xlog/blob/main/api_generated.go#L633>)
+
+```go
+func (log *Logger) Emerg(msg string, args ...any)
+```
+
+Emerg логирует на уровне LevelEmerg
+
+Пример: log.Emerg\("message", "key", value\)
+
+<a name="Logger.EmergContext"></a>
+### func \(\*Logger\) [EmergContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L640>)
+
+```go
+func (log *Logger) EmergContext(ctx context.Context, msg string, args ...any)
+```
+
+EmergContext логирует на уровне LevelEmerg с передачей контекста
+
+Пример: log.EmergContext\(ctx, "message", "key", value\)
+
+<a name="Logger.Emergf"></a>
+### func \(\*Logger\) [Emergf](<https://github.com/azorg/xlog/blob/main/api_generated.go#L665>)
+
+```go
+func (log *Logger) Emergf(format string, args ...any)
+```
+
+Emergf логирует форматированное сообщение на уровне Emerg. Использует синтаксис форматирования как в fmt.Printf.
+
+Пример: log.Emergf\("user %s logged in", username\)
+
+<a name="Logger.EmergfContext"></a>
+### func \(\*Logger\) [EmergfContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L673>)
+
+```go
+func (log *Logger) EmergfContext(ctx context.Context, format string, args ...any)
+```
+
+EmergfContext логирует форматированное сообщение на уровне LevelEmerg с передачей контекста
+
+Пример: log.EmergfContext\(ctx, "user %s logged in", username\)
+
+<a name="Logger.Error"></a>
+### func \(\*Logger\) [Error](<https://github.com/azorg/xlog/blob/main/api_generated.go#L429>)
+
+```go
+func (log *Logger) Error(msg string, args ...any)
+```
+
+Error логирует на уровне LevelError
+
+Пример: log.Error\("message", "key", value\)
+
+<a name="Logger.ErrorContext"></a>
+### func \(\*Logger\) [ErrorContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L436>)
+
+```go
+func (log *Logger) ErrorContext(ctx context.Context, msg string, args ...any)
+```
+
+ErrorContext логирует на уровне LevelError с передачей контекста
+
+Пример: log.ErrorContext\(ctx, "message", "key", value\)
+
+<a name="Logger.Errorf"></a>
+### func \(\*Logger\) [Errorf](<https://github.com/azorg/xlog/blob/main/api_generated.go#L461>)
+
+```go
+func (log *Logger) Errorf(format string, args ...any)
+```
+
+Errorf логирует форматированное сообщение на уровне Error. Использует синтаксис форматирования как в fmt.Printf.
+
+Пример: log.Errorf\("user %s logged in", username\)
+
+<a name="Logger.ErrorfContext"></a>
+### func \(\*Logger\) [ErrorfContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L469>)
+
+```go
+func (log *Logger) ErrorfContext(ctx context.Context, format string, args ...any)
+```
+
+ErrorfContext логирует форматированное сообщение на уровне LevelError с передачей контекста
+
+Пример: log.ErrorfContext\(ctx, "user %s logged in", username\)
+
+<a name="Logger.Fatal"></a>
+### func \(\*Logger\) [Fatal](<https://github.com/azorg/xlog/blob/main/api_generated.go#L701>)
+
+```go
+func (log *Logger) Fatal(msg string, args ...any)
+```
+
+Fatal логирует на уровне LevelFatal
+
+Пример: log.Fatal\("message", "key", value\)
+
+<a name="Logger.FatalContext"></a>
+### func \(\*Logger\) [FatalContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L709>)
+
+```go
+func (log *Logger) FatalContext(ctx context.Context, msg string, args ...any)
+```
+
+FatalContext логирует на уровне LevelFatal с передачей контекста
+
+Пример: log.FatalContext\(ctx, "message", "key", value\)
+
+<a name="Logger.Fatalf"></a>
+### func \(\*Logger\) [Fatalf](<https://github.com/azorg/xlog/blob/main/api_generated.go#L737>)
+
+```go
+func (log *Logger) Fatalf(format string, args ...any)
+```
+
+Fatalf логирует форматированное сообщение на уровне Fatal. Использует синтаксис форматирования как в fmt.Printf.
+
+Пример: log.Fatalf\("user %s logged in", username\)
+
+<a name="Logger.FatalfContext"></a>
+### func \(\*Logger\) [FatalfContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L746>)
+
+```go
+func (log *Logger) FatalfContext(ctx context.Context, format string, args ...any)
+```
+
+FatalfContext логирует форматированное сообщение на уровне LevelFatal с передачей контекста
+
+Пример: log.FatalfContext\(ctx, "user %s logged in", username\)
+
+<a name="Logger.Flood"></a>
+### func \(\*Logger\) [Flood](<https://github.com/azorg/xlog/blob/main/api_generated.go#L21>)
+
+```go
+func (log *Logger) Flood(msg string, args ...any)
+```
+
+Flood логирует на уровне LevelFlood
+
+Пример: log.Flood\("message", "key", value\)
+
+<a name="Logger.FloodContext"></a>
+### func \(\*Logger\) [FloodContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L28>)
+
+```go
+func (log *Logger) FloodContext(ctx context.Context, msg string, args ...any)
+```
+
+FloodContext логирует на уровне LevelFlood с передачей контекста
+
+Пример: log.FloodContext\(ctx, "message", "key", value\)
+
+<a name="Logger.Floodf"></a>
+### func \(\*Logger\) [Floodf](<https://github.com/azorg/xlog/blob/main/api_generated.go#L53>)
+
+```go
+func (log *Logger) Floodf(format string, args ...any)
+```
+
+Floodf логирует форматированное сообщение на уровне Flood. Использует синтаксис форматирования как в fmt.Printf.
+
+Пример: log.Floodf\("user %s logged in", username\)
+
+<a name="Logger.FloodfContext"></a>
+### func \(\*Logger\) [FloodfContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L61>)
+
+```go
+func (log *Logger) FloodfContext(ctx context.Context, format string, args ...any)
+```
+
+FloodfContext логирует форматированное сообщение на уровне LevelFlood с передачей контекста
+
+Пример: log.FloodfContext\(ctx, "user %s logged in", username\)
+
+<a name="Logger.GetLevel"></a>
+### func \(\*Logger\) [GetLevel](<https://github.com/azorg/xlog/blob/main/logger.go#L47>)
+
+```go
+func (log *Logger) GetLevel() slog.Level
+```
+
+GetLevel возвращает текущий уровень логирования \- обёртка для вызова c.Leveler.Level\(\)
+
+<a name="Logger.Info"></a>
+### func \(\*Logger\) [Info](<https://github.com/azorg/xlog/blob/main/api_generated.go#L225>)
+
+```go
+func (log *Logger) Info(msg string, args ...any)
+```
+
+Info логирует на уровне LevelInfo
+
+Пример: log.Info\("message", "key", value\)
+
+<a name="Logger.InfoContext"></a>
+### func \(\*Logger\) [InfoContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L232>)
+
+```go
+func (log *Logger) InfoContext(ctx context.Context, msg string, args ...any)
+```
+
+InfoContext логирует на уровне LevelInfo с передачей контекста
+
+Пример: log.InfoContext\(ctx, "message", "key", value\)
+
+<a name="Logger.Infof"></a>
+### func \(\*Logger\) [Infof](<https://github.com/azorg/xlog/blob/main/api_generated.go#L257>)
+
+```go
+func (log *Logger) Infof(format string, args ...any)
+```
+
+Infof логирует форматированное сообщение на уровне Info. Использует синтаксис форматирования как в fmt.Printf.
+
+Пример: log.Infof\("user %s logged in", username\)
+
+<a name="Logger.InfofContext"></a>
+### func \(\*Logger\) [InfofContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L265>)
+
+```go
+func (log *Logger) InfofContext(ctx context.Context, format string, args ...any)
+```
+
+InfofContext логирует форматированное сообщение на уровне LevelInfo с передачей контекста
+
+Пример: log.InfofContext\(ctx, "user %s logged in", username\)
+
+<a name="Logger.IsRotatable"></a>
+### func \(\*Logger\) [IsRotatable](<https://github.com/azorg/xlog/blob/main/logger.go#L79>)
+
+```go
+func (log *Logger) IsRotatable() bool
+```
+
+IsRotatable возвращает признак возможности ротации файла журнала
+
+<a name="Logger.Log"></a>
+### func \(\*Logger\) [Log](<https://github.com/azorg/xlog/blob/main/api.go#L126-L128>)
+
+```go
+func (log *Logger) Log(ctx context.Context, level slog.Level, msg string, args ...any) error
+```
+
+Log записывает сообщение в структурированный журнал с заданным уровнем и заданным контекстом
+
+<a name="Logger.LogAttrs"></a>
+### func \(\*Logger\) [LogAttrs](<https://github.com/azorg/xlog/blob/main/api.go#L110-L112>)
+
+```go
+func (log *Logger) LogAttrs(ctx context.Context, level slog.Level, msg string, attrs ...slog.Attr) error
+```
+
+LogAttrs записывает сообщение с атрибутами в структурированный журнал с заданным уровнем и заданным контекстом
+
+<a name="Logger.Logf"></a>
+### func \(\*Logger\) [Logf](<https://github.com/azorg/xlog/blob/main/api.go#L143-L144>)
+
+```go
+func (log *Logger) Logf(level slog.Level, format string, args ...any) error
+```
+
+Logf записывает сообщение в журнал с заданным уровнем журналирования с традиционным форматированием в стиле fmt.Printf
+
+<a name="Logger.LogfContext"></a>
+### func \(\*Logger\) [LogfContext](<https://github.com/azorg/xlog/blob/main/api.go#L151-L153>)
+
+```go
+func (log *Logger) LogfContext(ctx context.Context, level slog.Level, format string, args ...any) error
+```
+
+LogfContext записывает сообщение в журнал с заданным уровнем журналирования с традиционным форматированием в стиле fmt.Printf с передачей контекста
+
+<a name="Logger.Notice"></a>
+### func \(\*Logger\) [Notice](<https://github.com/azorg/xlog/blob/main/api_generated.go#L293>)
+
+```go
+func (log *Logger) Notice(msg string, args ...any)
+```
+
+Notice логирует на уровне LevelNotice
+
+Пример: log.Notice\("message", "key", value\)
+
+<a name="Logger.NoticeContext"></a>
+### func \(\*Logger\) [NoticeContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L300>)
+
+```go
+func (log *Logger) NoticeContext(ctx context.Context, msg string, args ...any)
+```
+
+NoticeContext логирует на уровне LevelNotice с передачей контекста
+
+Пример: log.NoticeContext\(ctx, "message", "key", value\)
+
+<a name="Logger.Noticef"></a>
+### func \(\*Logger\) [Noticef](<https://github.com/azorg/xlog/blob/main/api_generated.go#L325>)
+
+```go
+func (log *Logger) Noticef(format string, args ...any)
+```
+
+Noticef логирует форматированное сообщение на уровне Notice. Использует синтаксис форматирования как в fmt.Printf.
+
+Пример: log.Noticef\("user %s logged in", username\)
+
+<a name="Logger.NoticefContext"></a>
+### func \(\*Logger\) [NoticefContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L333>)
+
+```go
+func (log *Logger) NoticefContext(ctx context.Context, format string, args ...any)
+```
+
+NoticefContext логирует форматированное сообщение на уровне LevelNotice с передачей контекста
+
+Пример: log.NoticefContext\(ctx, "user %s logged in", username\)
+
+<a name="Logger.Panic"></a>
+### func \(\*Logger\) [Panic](<https://github.com/azorg/xlog/blob/main/api_generated.go#L777>)
+
+```go
+func (log *Logger) Panic(msg string, args ...any)
+```
+
+Panic логирует на уровне LevelPanic
+
+Пример: log.Panic\("message", "key", value\)
+
+<a name="Logger.PanicContext"></a>
+### func \(\*Logger\) [PanicContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L785>)
+
+```go
+func (log *Logger) PanicContext(ctx context.Context, msg string, args ...any)
+```
+
+PanicContext логирует на уровне LevelPanic с передачей контекста
+
+Пример: log.PanicContext\(ctx, "message", "key", value\)
+
+<a name="Logger.Panicf"></a>
+### func \(\*Logger\) [Panicf](<https://github.com/azorg/xlog/blob/main/api_generated.go#L813>)
+
+```go
+func (log *Logger) Panicf(format string, args ...any)
+```
+
+Panicf логирует форматированное сообщение на уровне Panic. Использует синтаксис форматирования как в fmt.Printf.
+
+Пример: log.Panicf\("user %s logged in", username\)
+
+<a name="Logger.PanicfContext"></a>
+### func \(\*Logger\) [PanicfContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L822>)
+
+```go
+func (log *Logger) PanicfContext(ctx context.Context, format string, args ...any)
+```
+
+PanicfContext логирует форматированное сообщение на уровне LevelPanic с передачей контекста
+
+Пример: log.PanicfContext\(ctx, "user %s logged in", username\)
+
+<a name="Logger.Rotate"></a>
+### func \(\*Logger\) [Rotate](<https://github.com/azorg/xlog/blob/main/logger.go#L63>)
+
+```go
+func (log *Logger) Rotate() error
+```
+
+Rotate производит ротацию файла журнала \(если это возможно\) \- обёртка для вызова c.Writer.Rotable\(\)/c.Writer.Rotate\(\). К примеру, в реальных приложениях возможна организация ротации логов по сигналу SIGHUP.
+
+<a name="Logger.SetLevel"></a>
+### func \(\*Logger\) [SetLevel](<https://github.com/azorg/xlog/blob/main/logger.go#L54>)
+
+```go
+func (log *Logger) SetLevel(level slog.Level)
+```
+
+SetLevel обновляет уровень логирования \- обёртка для вызова log.Level.Set\(\)
+
+<a name="Logger.Slog"></a>
+### func \(\*Logger\) [Slog](<https://github.com/azorg/xlog/blob/main/logger.go#L39>)
+
+```go
+func (log *Logger) Slog() *slog.Logger
+```
+
+Slog возвращает текущий указатель \*slog.Logger
+
+<a name="Logger.Trace"></a>
+### func \(\*Logger\) [Trace](<https://github.com/azorg/xlog/blob/main/api_generated.go#L89>)
+
+```go
+func (log *Logger) Trace(msg string, args ...any)
+```
+
+Trace логирует на уровне LevelTrace
+
+Пример: log.Trace\("message", "key", value\)
+
+<a name="Logger.TraceContext"></a>
+### func \(\*Logger\) [TraceContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L96>)
+
+```go
+func (log *Logger) TraceContext(ctx context.Context, msg string, args ...any)
+```
+
+TraceContext логирует на уровне LevelTrace с передачей контекста
+
+Пример: log.TraceContext\(ctx, "message", "key", value\)
+
+<a name="Logger.Tracef"></a>
+### func \(\*Logger\) [Tracef](<https://github.com/azorg/xlog/blob/main/api_generated.go#L121>)
+
+```go
+func (log *Logger) Tracef(format string, args ...any)
+```
+
+Tracef логирует форматированное сообщение на уровне Trace. Использует синтаксис форматирования как в fmt.Printf.
+
+Пример: log.Tracef\("user %s logged in", username\)
+
+<a name="Logger.TracefContext"></a>
+### func \(\*Logger\) [TracefContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L129>)
+
+```go
+func (log *Logger) TracefContext(ctx context.Context, format string, args ...any)
+```
+
+TracefContext логирует форматированное сообщение на уровне LevelTrace с передачей контекста
+
+Пример: log.TracefContext\(ctx, "user %s logged in", username\)
+
+<a name="Logger.Warn"></a>
+### func \(\*Logger\) [Warn](<https://github.com/azorg/xlog/blob/main/api_generated.go#L361>)
+
+```go
+func (log *Logger) Warn(msg string, args ...any)
+```
+
+Warn логирует на уровне LevelWarn
+
+Пример: log.Warn\("message", "key", value\)
+
+<a name="Logger.WarnContext"></a>
+### func \(\*Logger\) [WarnContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L368>)
+
+```go
+func (log *Logger) WarnContext(ctx context.Context, msg string, args ...any)
+```
+
+WarnContext логирует на уровне LevelWarn с передачей контекста
+
+Пример: log.WarnContext\(ctx, "message", "key", value\)
+
+<a name="Logger.Warnf"></a>
+### func \(\*Logger\) [Warnf](<https://github.com/azorg/xlog/blob/main/api_generated.go#L393>)
+
+```go
+func (log *Logger) Warnf(format string, args ...any)
+```
+
+Warnf логирует форматированное сообщение на уровне Warn. Использует синтаксис форматирования как в fmt.Printf.
+
+Пример: log.Warnf\("user %s logged in", username\)
+
+<a name="Logger.WarnfContext"></a>
+### func \(\*Logger\) [WarnfContext](<https://github.com/azorg/xlog/blob/main/api_generated.go#L401>)
+
+```go
+func (log *Logger) WarnfContext(ctx context.Context, format string, args ...any)
+```
+
+WarnfContext логирует форматированное сообщение на уровне LevelWarn с передачей контекста
+
+Пример: log.WarnfContext\(ctx, "user %s logged in", username\)
+
+<a name="Logger.With"></a>
+### func \(\*Logger\) [With](<https://github.com/azorg/xlog/blob/main/api.go#L28>)
+
+```go
+func (log *Logger) With(args ...any) *Logger
+```
+
+With создает дочерний логгер с добавлением заданных атрибутов. Метод аналогичен методу With для \*slog.Logger.
+
+<a name="Logger.WithAttrs"></a>
+### func \(\*Logger\) [WithAttrs](<https://github.com/azorg/xlog/blob/main/api.go#L12>)
+
+```go
+func (log *Logger) WithAttrs(attrs []slog.Attr) *Logger
+```
+
+WithAttrs создает дочерний логгер с добавлением заданных атрибутов. Атрибуты добавляются через slog.Handler.WithAttrs.
+
+<a name="Logger.WithFields"></a>
+### func \(\*Logger\) [WithFields](<https://github.com/azorg/xlog/blob/main/fields.go#L163>)
+
+```go
+func (log *Logger) WithFields(fields ...FieldsProvider) *Logger
+```
+
+WithFields создает дочерний логгер с добавлением заданных атрибутов
+
+```
+fields - интерфейс для получения дополнительных атрибутов
+```
+
+<a name="Logger.WithGroup"></a>
+### func \(\*Logger\) [WithGroup](<https://github.com/azorg/xlog/blob/main/api.go#L44>)
+
+```go
+func (log *Logger) WithGroup(name string) *Logger
+```
+
+WithGroup создает дочерний логгер с добавлением группы. Метод аналогичен методу WithGroup для \*slog.Logger.
+
+<a name="Logger.WithLogValuer"></a>
+### func \(\*Logger\) [WithLogValuer](<https://github.com/azorg/xlog/blob/main/api.go#L63-L64>)
+
+```go
+func (log *Logger) WithLogValuer(valuer slog.LogValuer, groups ...string) *Logger
+```
+
+WithLogValuer создаёт дочерний логгер с атрибутами из LogValuer. Это дополнительный метод обогащения логгера для любых типов, реализующих slog.LogValuer. Если valuer == nil, возвращается исходный логгер без изменений. Пустые группы игнорируются
+
+<a name="Logger.WithMiddleware"></a>
+### func \(\*Logger\) [WithMiddleware](<https://github.com/azorg/xlog/blob/main/api.go#L90>)
+
+```go
+func (log *Logger) WithMiddleware(mws ...Middleware) *Logger
+```
+
+WithMiddleware создает дочерний логгер с добавлением Middleware
+
+<a name="Middleware"></a>
+## type [Middleware](<https://github.com/azorg/xlog/blob/main/middleware.go#L24>)
+
+Middleware \- описывает тип функции для построения обёрток для slog.Handler'ов \(т.н. middleware\)
+
+```go
+type Middleware func(next HandleFunc) HandleFunc
+```
+
+<a name="NewMiddleware"></a>
+### func [NewMiddleware](<https://github.com/azorg/xlog/blob/main/middleware.go#L52>)
+
+```go
+func NewMiddleware(mwf MiddlewareFunc) Middleware
+```
+
+NewMiddleware создает новый Middleware на основе заданного метода\-обёртки с использованием замыканий
+
+```
+mwf - метод обёртки типа MiddlewareFunc
+```
+
+<a name="NewMiddlewareForError"></a>
+### func [NewMiddlewareForError](<https://github.com/azorg/xlog/blob/main/middleware.go#L160>)
+
+```go
+func NewMiddlewareForError(logErr *Logger) Middleware
+```
+
+Пример Middleware, который все сообщения с ошибками \(с атрибутом "err"\) дополнительно направляет в заданный логгер. Данная функция приведена скорее для примера использования Middleware, чем для практического применения.
+
+<a name="NewMiddlewareMulti"></a>
+### func [NewMiddlewareMulti](<https://github.com/azorg/xlog/blob/main/middleware.go#L107>)
+
+```go
+func NewMiddlewareMulti(log *Logger) Middleware
+```
+
+Пример Middleware, который дублирует вывод записей в дополнительный логгер \(имитация режима "Multi Handler"\)
+
+```
+log - дополнительный логгер в который направляются сообщения
+```
+
+<a name="NewMiddlewareNoPasswd"></a>
+### func [NewMiddlewareNoPasswd](<https://github.com/azorg/xlog/blob/main/middleware.go#L212>)
+
+```go
+func NewMiddlewareNoPasswd(passwdKeys ...string) Middleware
+```
+
+NewMiddlewareNoPasswd \- middleware, который заменяет значения атрибутов с "секретными" ключами на "\*\*\*\*\*\*\*\*" \(SPEC B2\).
+
+```
+passwdKeys - ключи атрибутов (регистр не важен); если список не задан,
+             используются DefaultPasswdKeys (password, passwd, pwd,
+             secret, token).
+```
+
+Скрываются значения строкового и целочисленного типов; остальные типы \(например, структуры\) не изменяются, чтобы не терять структуру записи.
+
+```
+passwdKeys - набор имен атрибутов, для которых нужно скрыть значения в журнале
+```
+
+Пример:
+
+```
+mw := NewMiddlewareNoPasswd("password", "secret", "pin")
+```
+
+<a name="NewMiddlewareRateLimit"></a>
+### func [NewMiddlewareRateLimit](<https://github.com/azorg/xlog/blob/main/ratelimit.go#L335>)
+
+```go
+func NewMiddlewareRateLimit(cfg RateLimitConfig) Middleware
+```
+
+NewMiddlewareRateLimit возвращает Middleware для реализации ограничителя большого числа повторяющихся в журнале сообщений т.н. RateLimiter'а.
+
+Определение повторов сообщений производится по уровню логированию \(level\) и тексту сообщения \(msg\).
+
+```
+cfg - конфигурация RateLimiter'а
+```
+
+<a name="NewMiddlewareWithFields"></a>
+### func [NewMiddlewareWithFields](<https://github.com/azorg/xlog/blob/main/middleware.go#L125>)
+
+```go
+func NewMiddlewareWithFields(fields FieldsProvider) Middleware
+```
+
+Пример Middleware, который добавляет \(в начало\) записи заданные дополнительные поля. Пример не корректно работает с группами \- все поля добавляются в последнюю открытую группу. Данная функция приведена скорее для примера использования Middleware, чем для практического применения.
+
+<a name="MiddlewareFunc"></a>
+## type [MiddlewareFunc](<https://github.com/azorg/xlog/blob/main/middleware.go#L30-L32>)
+
+MiddlewareFunc \- описывает метод обёртку для построения Middleware
+
+Функция может обрабатывать входные значение ctx и r, после чего может вызывать следующий в цепочке Middleware или Handle.
+
+```go
+type MiddlewareFunc func(
+    ctx context.Context, r slog.Record,
+    next HandleFunc) error
+```
+
+<a name="MiddlewareHandler"></a>
+## type [MiddlewareHandler](<https://github.com/azorg/xlog/blob/main/middleware.go#L35-L43>)
+
+Вспомогательная обёртка для создания Handler'ов с Middleware
+
+```go
+type MiddlewareHandler struct {
+    // contains filtered or unexported fields
+}
+```
+
+<a name="NewMiddlewareHandler"></a>
+### func [NewMiddlewareHandler](<https://github.com/azorg/xlog/blob/main/middleware.go#L61>)
+
+```go
+func NewMiddlewareHandler(handler slog.Handler, mws ...Middleware) *MiddlewareHandler
+```
+
+Создать обертку MiddlewareHandler'а с заданными middleware\(s\)
+
+<a name="MiddlewareHandler.Enabled"></a>
+### func \(\*MiddlewareHandler\) [Enabled](<https://github.com/azorg/xlog/blob/main/middleware.go#L78>)
+
+```go
+func (h *MiddlewareHandler) Enabled(ctx context.Context, level slog.Level) bool
+```
+
+Enabled\(\) требуется для интерфейса slog.Handler
+
+<a name="MiddlewareHandler.Handle"></a>
+### func \(\*MiddlewareHandler\) [Handle](<https://github.com/azorg/xlog/blob/main/middleware.go#L83>)
+
+```go
+func (h *MiddlewareHandler) Handle(ctx context.Context, r slog.Record) error
+```
+
+Handle\(\) требуется для интерфейса slog.Handler
+
+<a name="MiddlewareHandler.WithAttrs"></a>
+### func \(\*MiddlewareHandler\) [WithAttrs](<https://github.com/azorg/xlog/blob/main/middleware.go#L88>)
+
+```go
+func (h *MiddlewareHandler) WithAttrs(attrs []slog.Attr) slog.Handler
+```
+
+WithAttrs\(\) требуется для интерфейса slog.Handler
+
+<a name="MiddlewareHandler.WithGroup"></a>
+### func \(\*MiddlewareHandler\) [WithGroup](<https://github.com/azorg/xlog/blob/main/middleware.go#L96>)
+
+```go
+func (h *MiddlewareHandler) WithGroup(name string) slog.Handler
+```
+
+WithGroup\(\) требуется для интерфейса slog.Handler
+
+<a name="MultiWriter"></a>
+## type [MultiWriter](<https://github.com/azorg/xlog/blob/main/multiwriter.go#L11>)
+
+MultiWriter \- это обёртка для io.Writer для направления журналов по нескольким направлениям. Может использоваться, если необходимо отправлять журналы по нескольким направлениям одновременно \(например syslog \+ NATS\).
+
+```go
+type MultiWriter []io.Writer
+```
+
+<a name="NewMultiWriter"></a>
+### func [NewMultiWriter](<https://github.com/azorg/xlog/blob/main/multiwriter.go#L19>)
+
+```go
+func NewMultiWriter() MultiWriter
+```
+
+NewMultiWriter создает "пустой" MultiWriter. Далее в MultiWriter могут быть добавлены io.Writer'а с помощью метода Add.
+
+<a name="MultiWriter.Add"></a>
+### func \(\*MultiWriter\) [Add](<https://github.com/azorg/xlog/blob/main/multiwriter.go#L22>)
+
+```go
+func (mw *MultiWriter) Add(w io.Writer)
+```
+
+Add добавляет заданный io.Writer в MultiWriter
+
+<a name="MultiWriter.Write"></a>
+### func \(MultiWriter\) [Write](<https://github.com/azorg/xlog/blob/main/multiwriter.go#L27>)
+
+```go
+func (mw MultiWriter) Write(data []byte) (n int, err error)
+```
+
+Write реализует интерфейс io.Writer для MultiWriter'а. Производится последовательная запись данных data во все io.Writer'ы MultiWriter'а. Ошибки не возвращаются.
+
+<a name="RateLimitConfig"></a>
+## type [RateLimitConfig](<https://github.com/azorg/xlog/blob/main/config.go#L217-L246>)
 
 Настройка ограничителя вывода в журнал большого числа сходных сообщений за единицу времени, т.н. Rate Limiter.
 
@@ -2597,27 +3444,28 @@ UpdateConf обогащает структуру конфигурации лог
 
 Однотипными сообщениями считаются сообщения с одинаковым уровнем логирования \(level\) и одинаковым сообщением \(msg\).
 
-При превышении заданного лимита однотипные сообщение "группируются" путем объединения всех заданных атрибутов общий key/value список \(последние значения переписывают более ранние\) и добавляется дополнительный атрибут \`repeated\` целого типа, который указывает сколько сообщений было объедено в одно. В качестве метки времени сообщения передается время последнего сообщения.
+При превышении заданного лимита однотипные сообщение "группируются" путем объединения всех заданных атрибутов общий key/value список \(последние значения переписывают более ранние\) и добавляется дополнительный атрибут \`repeated\` целого типа, который указывает сколько сообщений было объединено в одно. В качестве метки времени сообщения передается время последнего сообщения.
 
 Данный Rate Limiter не ограничивает сообщения с разными строками сообщений. Другими словами, при использовании сахарных методов типа Infof/Errorf логгера, если у сообщений будет меняться основная строка, то такие сообщения не будут считаться однотипными. В целом этот эффект может использоваться и тогда, когда требуется обойти работу ограничителя для особо важной последовательности событий \(в этом случае в текст сообщения нужно добавить изменяющуюся уникальную часть\).
 
 ```go
-type RateLimitConf struct {
+type RateLimitConfig struct {
+
     // Деактивировать Rate Limiter (по умолчанию активирован)
-    Disable bool `json:"disable"`
+    Disable bool `yaml:"disable" json:"disable"`
 
     // Максимальное число сообщение с однотипным level/msg допустимое
     // за заданное время.
     // Нулевое значение по умолчанию соответствует 100 шт сообщений.
     // Чем большее число задано, тем больше оперативной памяти потребуется
     // для работы ограничителя при группировке сообщений.
-    MaxNum int `json:"maxNum"`
+    MaxNum int `yaml:"max-num" json:"maxNum"`
 
-    // Временной интервал (размер временного скользящего окна) в течении
+    // Временной интервал (размер временного скользящего окна) в течение
     // которого однотипные сообщение до MaxNum штук не группируются,
     // задается в миллисекундах.
     // Нулевое значение по умолчанию принимается за интервал в 1000 мс.
-    IntervalMs int `json:"intervalMs"`
+    IntervalMs int `yaml:"interval-ms" json:"intervalMs"`
 
     // Период проверки и выброса в журнал сгруппированных сообщений,
     // необходимый для того, чтобы сгруппированные сообщения своевременно
@@ -2629,58 +3477,59 @@ type RateLimitConf struct {
     // При задании отрицательного значения таймер проверки не создается
     // и сгруппированные сообщения попадают в журнал в момент формирования
     // новых записей (сгруппированные выдаются перед).
-    FlushPeriodMs int `json:"flushPeriodMs"`
+    FlushPeriodMs int `yaml:"flush-period-ms" json:"flushPeriodMs"`
 }
 ```
 
-<a name="RotateConf"></a>
-## type [RotateConf](<https://github.com/azorg/xlog/blob/main/conf.go#L253-L288>)
+<a name="RotateConfig"></a>
+## type [RotateConfig](<https://github.com/azorg/xlog/blob/main/config.go#L251-L287>)
 
 Параметры ротации файлов журналов \(унаследовано от lumberjack\). См. https://github.com/natefinch/lumberjack Структура встроена в структуру конфигурации Conf.
 
 ```go
-type RotateConf struct {
+type RotateConfig struct {
+
     // Включить ротацию логов.
-    // По умолчанию (если задан false) ротаци отключена.
-    Enable bool `json:"enable"`
+    // По умолчанию (если задан false) ротация отключена.
+    Enable bool `yaml:"enable" json:"enable"`
 
     // Максимальный размер файла журнала в мегабайтах до его ротации.
     // По умолчанию (если задан 0) - 10 мегабайт.
-    MaxSize int `json:"max-size"`
+    MaxSize int `yaml:"max-size" json:"max-size"`
 
     // Максимальное количество дней для хранения старых файлов журнала зависит от
     // временной метки, закодированной в их имени. Обратите внимание, что день
-    // определяется как 24 часы и могут не совсем соответствовать календарным
+    // определяется как 24 часа и могут не совсем соответствовать календарным
     // дням из-за перехода на летнее время, високосных секунд и т.д.
     // По умолчанию (если задано 0), то  старые файлы журналов после ротации
     // не удаляются в зависимости от возраста.
     //
     // На практике рекомендуется задать значение около 10 дней.
-    MaxAge int `json:"max-age"`
+    MaxAge int `yaml:"max-age" json:"max-age"`
 
     // Максимальное количество сохраняемых старых файлов журналов.
     // По умолчанию (если задано 0), то сохраняются все старые файлы
     // журналов (хотя MaxAge все равно может привести к их удалению).
     //
-    // На практике рекомендуется задач ограничение, например в 100.
-    MaxBackups int `json:"max-backups"`
+    // На практике рекомендуется задать ограничение, например в 100.
+    MaxBackups int `yaml:"max-backups" json:"max-backups"`
 
     // Местное время определяет, является ли время, используемое для
     // форматирования временных меток в файлах резервных копий, местным
     // временем компьютера. По умолчанию (если задано false), используется
     // время UTC.
-    LocalTime bool `json:"local-time"`
+    LocalTime bool `yaml:"local-time" json:"local-time"`
 
-    // Compress определяет, следует ли сжимать ротируемый файлы журнала
+    // Compress определяет, следует ли сжимать ротируемые файлы журнала
     // с помощью gzip. По умолчанию (если задано false) сжатие не выполняется.
-    Compress bool `json:"compress"`
+    Compress bool `yaml:"compress" json:"compress"`
 }
 ```
 
 <a name="Stringer"></a>
-## type [Stringer](<https://github.com/azorg/xlog/blob/main/sprint.go#L27-L29>)
+## type [Stringer](<https://github.com/azorg/xlog/blob/main/sprint.go#L15-L17>)
 
-Типы данных соответсвующему данному интерфейсу выводятся с помощью метода String\(\) без рефлексии с помощью функции Sprint\(\) при использовании TintHandler
+Типы данных, соответствующие данному интерфейсу выводятся с помощью метода String\(\) без рефлексии с помощью функции Sprint\(\) при использовании TintHandler
 
 ```go
 type Stringer interface {
@@ -2689,9 +3538,9 @@ type Stringer interface {
 ```
 
 <a name="TintHandler"></a>
-## type [TintHandler](<https://github.com/azorg/xlog/blob/main/tint.go#L88-L107>)
+## type [TintHandler](<https://github.com/azorg/xlog/blob/main/tint.go#L91-L110>)
 
-Структура данных TintHandler, соответствующего интерфейсу slog.Handler. TintHandler \- это минималистский slog.Handler с подсветкой на основе исходников с "github.com/lmittmann/tint" \(https://github.com/lmittmann/tint/blob/main/handler.go\).
+TintHandler \- это минималистский slog.Handler с подсветкой на основе исходных текстов "github.com/lmittmann/tint" \(https://github.com/lmittmann/tint/blob/main/handler.go\).
 
 Особенности исходного проекта:
 
@@ -2700,8 +3549,8 @@ type Stringer interface {
 - компактный выходной формат схож с zerolog.ConsoleWriter и slog.TextHandler
 - "тонирование" меток и ключей атрибутов
 - подсветка ошибок
-- всю подсветку на основе ANSII символов можно отключить
-- поддержка \`ReplaceAtt\` как у slog.TextHandler/slog.JSONHandler
+- всю подсветку на основе ANSI символов можно отключить
+- поддержка \`ReplaceAttr\` как у slog.TextHandler/slog.JSONHandler
 
 Что изменено в рамках данного проекта:
 
@@ -2721,57 +3570,94 @@ type TintHandler struct {
 ```
 
 <a name="NewTintHandler"></a>
-### func [NewTintHandler](<https://github.com/azorg/xlog/blob/main/tint.go#L113>)
+### func [NewTintHandler](<https://github.com/azorg/xlog/blob/main/tint.go#L116>)
 
 ```go
 func NewTintHandler(w io.Writer, opts *TintOptions) *TintHandler
 ```
 
-Создать новый Tinted хендлер, соответствующий slog.Handler'у
+NewTintHandler создает новый Tinted хендлер
 
 <a name="TintHandler.Enabled"></a>
-### func \(\*TintHandler\) [Enabled](<https://github.com/azorg/xlog/blob/main/tint.go#L164>)
+### func \(\*TintHandler\) [Enabled](<https://github.com/azorg/xlog/blob/main/tint.go#L270>)
 
 ```go
 func (h *TintHandler) Enabled(_ context.Context, level slog.Level) bool
 ```
 
-Метод Enabled\(\) реализует интерфейс slog.Handler
+Enabled \- метод интерфейса slog.Handler
+
+<a name="TintHandler.FormatString"></a>
+### func \(\*TintHandler\) [FormatString](<https://github.com/azorg/xlog/blob/main/tint.go#L256>)
+
+```go
+func (h *TintHandler) FormatString(r slog.Record) string
+```
+
+FormatString производит форматирование записи журнала в простую строку. Данный метод не требуется для реализации интерфейса slog.Handler и является дополнительной функцией.
 
 <a name="TintHandler.Handle"></a>
-### func \(\*TintHandler\) [Handle](<https://github.com/azorg/xlog/blob/main/tint.go#L270>)
+### func \(\*TintHandler\) [Handle](<https://github.com/azorg/xlog/blob/main/tint.go#L275>)
 
 ```go
 func (h *TintHandler) Handle(ctx context.Context, r slog.Record) error
 ```
 
-Метод Handle\(\) реализует интерфейс slog.Handler
+Handle\(\) \- метод интерфейса slog.Handler
 
 <a name="TintHandler.WithAttrs"></a>
-### func \(\*TintHandler\) [WithAttrs](<https://github.com/azorg/xlog/blob/main/tint.go#L287>)
+### func \(\*TintHandler\) [WithAttrs](<https://github.com/azorg/xlog/blob/main/tint.go#L299>)
 
 ```go
 func (h *TintHandler) WithAttrs(attrs []slog.Attr) slog.Handler
 ```
 
-Метод WithAttrs\(\) реализует интерфейс slog.Handler
+WithAttrs \- метод интерфейса slog.Handler
 
 <a name="TintHandler.WithGroup"></a>
-### func \(\*TintHandler\) [WithGroup](<https://github.com/azorg/xlog/blob/main/tint.go#L305>)
+### func \(\*TintHandler\) [WithGroup](<https://github.com/azorg/xlog/blob/main/tint.go#L317>)
 
 ```go
 func (h *TintHandler) WithGroup(name string) slog.Handler
 ```
 
-Метод WithGroup\(\) реализует интерфейс slog.Handler
+WithGroup \- метод интерфейса slog.Handler
+
+<a name="TintLevel"></a>
+## type [TintLevel](<https://github.com/azorg/xlog/blob/main/tintlevel.go#L13>)
+
+TintLevel описывает уровень логирования. Указатель на Level соответствует интерфейса slog.Leveler. Метод String\(\) выводит строку уровня с Ansi подсветкой.
+
+```go
+type TintLevel slog.Level
+```
+
+<a name="TintLevel.Level"></a>
+### func \(\*TintLevel\) [Level](<https://github.com/azorg/xlog/blob/main/tintlevel.go#L16>)
+
+```go
+func (l *TintLevel) Level() slog.Level
+```
+
+Level возвращает slog.Level. Метод интерфейса slog.Leveler.
+
+<a name="TintLevel.String"></a>
+### func \(TintLevel\) [String](<https://github.com/azorg/xlog/blob/main/tintlevel.go#L28>)
+
+```go
+func (level TintLevel) String() string
+```
+
+String преобразует уровень логирования к строке/метке для представления в журнале с применением Escape/Ansi символов подсветки. Используется в TintHandler'е, если в структуре конфигурации Config заданы Format="tinted" и Color=true. Поддерживаются дополнительные уровни \(FLOOD, EMERG, ALERT и др.\).
 
 <a name="TintOptions"></a>
-## type [TintOptions](<https://github.com/azorg/xlog/blob/main/tint.go#L28-L62>)
+## type [TintOptions](<https://github.com/azorg/xlog/blob/main/tint.go#L31-L66>)
 
-Структура конфигурации для создания TintHandler'а
+TintOptions \- структура конфигурации для создания TintHandler'а
 
 ```go
 type TintOptions struct {
+
     // Управление уровнем журналирования
     // (по умолчанию DefaultLevel=slog.LevelInfo).
     // Сообщения ниже заданного уровня не выводятся в журнал.
@@ -2809,30 +3695,30 @@ type TintOptions struct {
 ```
 
 <a name="Writer"></a>
-## type [Writer](<https://github.com/azorg/xlog/blob/main/writer.go#L18-L23>)
+## type [Writer](<https://github.com/azorg/xlog/blob/main/writer.go#L19-L24>)
 
-Обобщенный интерфейс писателя логов \(с ротацией или без, с дублированием журнала на stdout/stderr или без, с выдачей в кастомный io.Writer или без\).
+Writer \- обобщенный интерфейс писателя логов \(с ротацией или без, с дублированием журнала на stdout/stderr или без, с выдачей в кастомный io.Writer или без\).
 
 ```go
 type Writer interface {
     IsRotatable() bool // проверить возможность ротации
     Rotate() error     // выполнить ротацию журнала (если она возможна)
     Close() error      // закрыть файл журнала
-    io.Writer          // интерфейс со стандартным методом Wite([]byte) (int, error)
+    io.Writer          // интерфейс со стандартным методом Write([]byte) (int, error)
 }
 ```
 
 <a name="NewWriter"></a>
-### func [NewWriter](<https://github.com/azorg/xlog/blob/main/writer.go#L148-L150>)
+### func [NewWriter](<https://github.com/azorg/xlog/blob/main/writer.go#L155-L157>)
 
 ```go
-func NewWriter(pipeName, fileName, mode string, rotate *RotateConf, writer io.Writer) Writer
+func NewWriter(pipeName, fileName, mode string, rotate *RotateConfig, writer io.Writer) Writer
 ```
 
 NewWriter создаёт писатель логов с интерфейсом Writer на основе заданных параметров логирования.
 
 ```
-pipeName - имя канала ("stdout", 'stderr", "nil" или пустая строка)
+pipeName - имя канала ("stdout", "stderr", "nil" или пустая строка)
 fileName - имя файла журнала или пустая строка
 mode - режим доступа к файлу или пустая строка (например "0644" или "0660")
 rotate - параметры ротации файла журнала или nil
@@ -2846,5 +3732,7 @@ writer - кастомный io.Writer или nil
 3. Кастомный io.Writer
 
 Данная фабрика может возвращать 12 типов различных реализаций интерфейса Writer: от писателя в "/dev/null" до писателя в три направления.
+
+При записи в канал \(stdout, stderr\) строки журнала завершаются символами "\\r\\n" вместо "\\n", что позволяет выводить журнал на raw терминалы что иногда бывает важно.
 
 Generated by [gomarkdoc](<https://github.com/princjef/gomarkdoc>)

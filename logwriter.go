@@ -1,4 +1,5 @@
 // File: "logwriter.go"
+//go:build go1.27
 
 package xlog
 
@@ -7,7 +8,6 @@ import (
 	"io"
 	"log/slog" // go>=1.21
 	"strings"
-	// FIXME: "golang.org/x/exp/slog" // экспериментальный пакет для go=1.20 только
 )
 
 // logWriter реализует интерфейс io.Writer для перенаправления
@@ -21,9 +21,9 @@ type logWriter struct {
 // Проверить, что logWriter реализует интерфейс io.Writer
 var _ io.Writer = logWriter{}
 
-// NewLogWiter создает io.Writer на основе заданного slog логгера,
+// NewLogWriter создает io.Writer на основе заданного slog логгера,
 // в который может быть перенаправлен поток байт с заданным уровнем
-// логирования. Записываемые в заданный io.Wtiter будут направляться
+// логирования. Записываемые в заданный io.Writer будут направляться
 // в заданный slog.Logger в виде сообщений (атрибуты использоваться не будут).
 // Функция может использоваться для построения legacy логгеров на основе
 // пакета "log" с перенаправлением журнала в структурированный журнал slog.
@@ -40,7 +40,9 @@ func NewLogWriter(
 // Write перенаправляет последовательность байт в заданный журнал
 func (w logWriter) Write(p []byte) (n int, err error) {
 	msg := strings.TrimRight(string(p), "\r\n")
-	logs(w.Context, w.Logger, w.Level, msg)
+	if err := logs(w.Context, w.Logger, w.Level, msg); err != nil {
+		return 0, err
+	}
 	return len(p), nil
 }
 

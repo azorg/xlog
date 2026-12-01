@@ -13,7 +13,7 @@ const (
 	ansiBlue             = "\033[34m"       // blue
 	ansiMagenta          = "\033[35m"       // Magenta
 	ansiCyan             = "\033[36m"       // Cyan
-	ansiWhile            = "\033[37m"       // While
+	ansiWhite            = "\033[37m"       // White
 	ansiBrightRed        = "\033[91m"       // Bright Red
 	ansiBrightRedNoFaint = "\033[91;22m"    // Bright Red and normal intensity
 	ansiBrightGreen      = "\033[92m"       // Bright Green
@@ -21,7 +21,7 @@ const (
 	ansiBrightBlue       = "\033[94m"       // Bright Blue
 	ansiBrightMagenta    = "\033[95m"       // Bright Magenta
 	ansiBrightCyan       = "\033[96m"       // Bright Cyan
-	ansiBrightWight      = "\033[97m"       // Bright White
+	ansiBrightWhite      = "\033[97m"       // Bright White
 	ansiBrightRedFaint   = "\033[91;2m"     // Bright Red and decreased intensity
 	ansiBlackOnWhite     = "\033[30;107;1m" // Black on Bright White background
 	ansiBlueOnWhite      = "\033[34;47;1m"  // Blue on Bright White background

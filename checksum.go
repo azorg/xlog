@@ -1,4 +1,5 @@
 // File: "checksum.go"
+//go:build go1.27
 
 package xlog
 
@@ -6,26 +7,21 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog" // go>=1.21
-	//"os"
 	"reflect"
 	"strconv"
 	"time"
 
-	"github.com/gofrs/uuid"
-	"github.com/sigurn/crc16"
-	// FIXME: "golang.org/x/exp/slog" // экспериментальный пакет для go=1.20 только
+	"github.com/azorg/xlog/crc16" // "github.com/sigurn/crc16"
+	"uuid"                           // go>=1.27
 )
 
 const (
 	// Метка времени в JSON/text журнале
 	TimeKey = "time"
-
 	// Метка уровня в JSON/text журнале
 	LevelKey = "level"
-
 	// Метка сообщения JSON/logfmt журнале
 	MsgKey = "msg"
-
 	// Метка исходных текстов в JSON журнале
 	SourceKey = "source"
 )
@@ -71,7 +67,7 @@ func Checksum(
 }
 
 // ChecksumSimple вычисляет контрольную сумму (CRC16) записи в журнале.
-// Контрльная сумма включает в себя:
+// Контрольная сумма включает в себя:
 //
 //   - time (RFC3339Milli или RFC3339Micro как в журнале)
 //   - level (как строка типа ERROR, WARN и т.п.)
@@ -93,17 +89,18 @@ func ChecksumSimple(
 	defer buf.Free()
 
 	if timeOn {
+
 		// Учесть в контрольной сумме метку времени как строку в формате RFC3339Milli
 		buf.WriteString(r.Time.UTC().Format(RFC3339Milli))
 	}
 
 	// Учесть в CRC уровень журналирования как строку
-	buf.WriteString(LevelToLabel(r.Level))
+	buf.WriteString(Level(r.Level).String())
 
 	// Учесть в CRC текст сообщения
 	buf.WriteString(r.Message)
+	if logId != uuid.Nil() {
 
-	if !logId.IsNil() {
 		// Учесть в CRC первые (старшие) 14 байт UUID идентификатора
 		*buf = append(*buf, logId[0:14]...)
 	}
@@ -128,7 +125,7 @@ func ChecksumSimple(
 //
 // Контрольные суммы для последовательности пар ключ/значение
 // складываются по модулю 2 (XOR), таким образом обеспечивается
-// инвариантность контрольную суммы в случае перестановки атрибутов
+// инвариантность контрольной суммы в случае перестановки атрибутов
 // при обработке журналов разными фильтрами.
 // Контрольная сумма для каждой пары ключ/значение формируется путем простого
 // сложения в дополнительном коде CRC16 сумм.
@@ -152,6 +149,7 @@ func ChecksumFull(
 	sum uint16, timeOn bool, r slog.Record, logId uuid.UUID) uint16 {
 
 	if timeOn {
+
 		// Учесть в контрольной сумме метку времени как строку в формате RFC3339Milli
 		sum ^= ChecksumAttr(TimeKey, r.Time.UTC().Format(RFC3339Milli))
 	}
@@ -163,12 +161,13 @@ func ChecksumFull(
 	sum ^= ChecksumAttr(MsgKey, r.Message)
 
 	// Добавить в контрольную сумму суммы по всем атрибутам
-	r.Attrs(func(attr slog.Attr) bool {
-		sum ^= ChecksumAttrSlog(attr.Key, attr.Value)
-		return true
-	})
+	r.Attrs(
+		func(attr slog.Attr) bool {
+			sum ^= ChecksumAttrSlog(attr.Key, attr.Value)
+			return true
+		})
+	if logId != uuid.Nil() {
 
-	if !logId.IsNil() {
 		// Учесть в КС первые (старшие) 15 байт UUID идентификатора
 		sum ^= ChecksumAttr(IdKey, logId[:14])
 	}
@@ -209,6 +208,7 @@ func ChecksumAttrSlog(key string, value slog.Value) uint16 {
 		str = strconv.FormatUint(value.Uint64(), 10)
 
 	case slog.KindFloat64:
+
 		//str = strconv.FormatFloat(value.Float64(), 'g', -1, 64) FIXME: так плохо!
 		bytes, _ := json.Marshal(value.Float64())
 		str = string(bytes)
@@ -216,6 +216,7 @@ func ChecksumAttrSlog(key string, value slog.Value) uint16 {
 	case slog.KindGroup:
 		sum := uint16(0)
 		for _, attr := range value.Group() {
+
 			//fmt.Fprintf(os.Stderr, "group=%s key=%s value=%s sum=%04X\n",
 			//  key, attr.Key, Sprint(attr.Value.Any()),
 			//  ChecksumAttrSlog(attr.Key, attr.Value))
@@ -224,6 +225,7 @@ func ChecksumAttrSlog(key string, value slog.Value) uint16 {
 		return sum + crc16.Checksum([]byte(key), crcTable)
 
 	case slog.KindLogValuer:
+
 		// FIXME: Тут может быть проблема (!)
 		// В журнал может пойти более позднее значение, чем то,
 		// которое использовалось при вычислении контрольной суммы.
@@ -235,6 +237,7 @@ func ChecksumAttrSlog(key string, value slog.Value) uint16 {
 
 	sum := crc16.Checksum([]byte(key), crcTable)
 	sum += crc16.Checksum([]byte(str), crcTable)
+
 	//fmt.Fprintf(os.Stderr, ">>> key=%s str=%s sum=%04X\n", key, str, sum) //!!!
 	return sum
 }
@@ -261,6 +264,7 @@ func ChecksumAttr(key string, value any) uint16 {
 		return ChecksumAttr(key, v.Error())
 
 	case time.Time: // время представить как строку в RFC3339Nano
+
 		//tmp := v.Format(time.RFC3339Nano)
 		//fmt.Fprintf(os.Stderr, "key=%s time=%s sum=%04X\n",
 		//  key, tmp, ChecksumAttr(key, tmp))
@@ -292,6 +296,7 @@ func ChecksumAttr(key string, value any) uint16 {
 
 	case reflect.Float32, reflect.Float64:
 		val := v.Float() // float64
+
 		//str = fmt.Sprintf("%v", val) FIXME: так плохо
 		bytes, _ := json.Marshal(val)
 		str = string(bytes)
@@ -316,6 +321,7 @@ func ChecksumAttr(key string, value any) uint16 {
 			if !ok { // ключ - не строка => преобразовать к строке
 				field = Sprint(mkey)
 			}
+
 			//fmt.Fprintf(os.Stderr, "key=%s field=%s value=%s sum=%04X\n",
 			//  key, field, Sprint(value), ChecksumAttr(field, value))
 			sum ^= ChecksumAttr(field, value)
@@ -328,6 +334,7 @@ func ChecksumAttr(key string, value any) uint16 {
 		for i := 0; i < v.Len(); i++ {
 			index := strconv.Itoa(i)
 			value := v.Index(i).Interface()
+
 			//fmt.Fprintf(os.Stderr, "key=%s index=%s value=%s sum=%04X\n",
 			//  key, index, Sprint(value), ChecksumAttr(index, value))
 			sum ^= ChecksumAttr(index, value)
@@ -340,6 +347,7 @@ func ChecksumAttr(key string, value any) uint16 {
 		for i := 0; i < v.NumField(); i++ {
 			field := t.Field(i)
 			if !field.IsExported() {
+
 				//fmt.Fprintf(os.Stderr, "skip unexported key=%s field=%s\n", key, field.Name)
 				continue // пропустить не экспортируемые поля (избежать паники)
 			}
@@ -348,6 +356,7 @@ func ChecksumAttr(key string, value any) uint16 {
 				name = tag
 			}
 			value := v.Field(i).Interface()
+
 			//fmt.Fprintf(os.Stderr, "key=%s field=%s value=%s sum=%04X\n",
 			//  key, name, Sprint(value), ChecksumAttr(name, value))
 			sum ^= ChecksumAttr(name, value)
@@ -357,6 +366,7 @@ func ChecksumAttr(key string, value any) uint16 {
 
 	sum := crc16.Checksum([]byte(key), crcTable)
 	sum += crc16.Checksum([]byte(str), crcTable)
+
 	//fmt.Fprintf(os.Stderr, "--> key=%s str=%s sum=%04X\n", key, str, sum) //!!!
 	return sum
 }
@@ -404,78 +414,59 @@ func ChecksumVerifySimple(rec map[string]any) (ChecksumRes, error) {
 	defer buf.Free()
 
 	// Учесть в контрольной сумме метку времени как строку в формате RFC3339Milli
-	for k, v := range rec {
-		if k == TimeKey { // "time"
-			val, ok := v.(string)
-			if ok && len(val) > 0 {
-				t, err := time.Parse(RFC3339Milli, val)
-				if err == nil {
-					res.Time = t
-					buf.WriteString(t.UTC().Format(RFC3339Milli))
-					continue
-				}
-				return res, fmt.Errorf("can't parse timestamp: %w (time=%s)", err, val)
+	if v, ok := rec[TimeKey]; ok { // "time"
+		if str, ok := v.(string); ok && len(str) > 0 {
+			t, err := time.Parse(RFC3339Milli, str)
+			if err != nil {
+				return res, fmt.Errorf("can't parse timestamp: %w (time=%s)", err, str)
 			}
+			res.Time = t
+			buf.WriteString(t.UTC().Format(RFC3339Milli))
 		}
+	}
 
-		//	if k == SourceKey { // "source"
-		//		src, ok := v.(map[string]any)
-		//		if ok {
-		//			res.Source = src
-		//		}
-		//		continue
-		//	}
+	//if v, ok := rec[SourceKey]; ok { // "source"
+	//	if src, ok := v.(map[string]any); ok {
+	//		res.Source = src
+	//	}
+	//}
 
-		if k == SumKey { // "logSum"
-			val, ok := v.(string)
-			if ok && len(val) > 0 {
-				logSum = val
-				continue
-			}
+	if v, ok := rec[SumKey]; ok { // "logSum"
+		if str, ok := v.(string); ok && len(str) > 0 {
+			logSum = str
 		}
-	} // for k, v
+	}
 
 	// Учесть в CRC уровень журналирования как строку
-	for k, v := range rec {
-		if k == LevelKey { // "level"
-			val, ok := v.(string)
-			if ok && len(val) > 0 {
-				res.Level = LevelFromLabel(val)
-				buf.WriteString(LevelToLabel(res.Level))
-				continue
-			}
+	if v, ok := rec[LevelKey]; ok { // "level"
+		if str, ok := v.(string); ok && len(str) > 0 {
+			res.Level = ParseLevelOr(str, DefaultLevel)
+			buf.WriteString(Level(res.Level).String())
 		}
-	} // for k, v
+	}
 
 	// Учесть в CRC текст сообщения
-	for k, v := range rec {
-		if k == MsgKey { // "msg"
-			val, ok := v.(string)
-			if ok {
-				res.Message = val
-				buf.WriteString(val)
-				continue
-			}
-			res.Message = Sprint(val)
-			return res, fmt.Errorf("msg is not string: type=%t", v)
+	if v, ok := rec[MsgKey]; ok { // "msg"
+		str, ok := v.(string)
+		if !ok {
+			res.Message = Sprint(str)
+			return res, fmt.Errorf("msg is not string: type=%T", v)
 		}
-	} // for k, v
+		res.Message = str
+		buf.WriteString(str)
+	}
 
 	// Учесть в CRC первые (старшие) 14 байт UUID идентификатора
-	for k, v := range rec {
-		if k == IdKey { // "logId"
-			val, ok := v.(string)
-			if ok && len(val) > 0 {
-				id, err := uuid.FromString(val)
-				if err == nil {
-					res.LogId = id
-					*buf = append(*buf, id[0:14]...)
-					continue
-				}
-				return res, fmt.Errorf("can't parse logId (UUID): %w", err)
+	if v, ok := rec[IdKey]; ok { // "logId"
+		if str, ok := v.(string); ok && len(str) > 0 {
+			id, err := uuid.Parse(str)
+			if err != nil {
+				return res, fmt.Errorf("can't parse logId=%s (must UUID): %w", str, err)
 			}
+			res.LogId = id
+			*buf = append(*buf, id[0:14]...)
 		}
-	} // for k, v
+	}
 
 	// Учесть к CRC ошибки "err", если они есть в атрибутах
 	//for k, v := range rec {
@@ -493,8 +484,7 @@ func ChecksumVerifySimple(rec map[string]any) (ChecksumRes, error) {
 
 	// Вычислить CRC16
 	res.Sum = crc16.Checksum(*buf, crcTable)
-
-	if res.LogId.IsNil() && logSum == "" {
+	if res.LogId == uuid.Nil() && logSum == "" {
 		return res, fmt.Errorf("logId and logSum are nil both")
 	}
 
@@ -548,7 +538,7 @@ func ChecksumVerifyFull(rec map[string]any) (ChecksumRes, error) {
 		if k == LevelKey { // "level"
 			val, ok := v.(string)
 			if ok && len(val) > 0 {
-				res.Level = LevelFromLabel(val)
+				res.Level = ParseLevelOr(val, DefaultLevel)
 				res.Sum ^= ChecksumAttr(LevelKey, res.Level)
 				continue
 			}
@@ -588,7 +578,7 @@ func ChecksumVerifyFull(rec map[string]any) (ChecksumRes, error) {
 		if k == IdKey { // "logId"
 			val, ok := v.(string)
 			if ok && len(val) > 0 {
-				id, err := uuid.FromString(val)
+				id, err := uuid.Parse(val)
 				if err == nil {
 					res.LogId = id
 					res.Sum ^= ChecksumAttr(IdKey, id[:14])
@@ -608,8 +598,7 @@ func ChecksumVerifyFull(rec map[string]any) (ChecksumRes, error) {
 
 		res.Sum ^= ChecksumAttr(k, v)
 	} // for k, v
-
-	if res.LogId.IsNil() && logSum == "" {
+	if res.LogId == uuid.Nil() && logSum == "" {
 		return res, fmt.Errorf("logId and logSum are nil both")
 	}
 
@@ -653,8 +642,9 @@ func (res ChecksumRes) SourceToString() string {
 	if ok {
 		switch v := val.(type) {
 		case json.Number:
-			v64, _ := v.Int64()
-			str += strconv.FormatInt(v64, 10)
+			if v64, err := v.Int64(); err == nil {
+				str += strconv.FormatInt(v64, 10)
+			}
 		case int:
 			str += strconv.Itoa(v)
 		case int64:
