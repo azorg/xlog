@@ -3,7 +3,7 @@
 # xlogscan
 
 ```go
-import "github.com/azorg/xlog/v3/cmd/xlogscan"
+import "github.com/azorg/xlog/cmd/xlogscan"
 ```
 
 Command xlogscan \- разбор и выборка из журналов формата xlog.

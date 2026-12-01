@@ -1,4 +1,4 @@
-package logx // import "github.com/azorg/xlog/v3/logx"
+package logx // import "github.com/azorg/xlog/logx"
 
 Package logx предоставляет лёгкую и выразительную надстройку над стандартным
 пакетом log/slog для структурированного логирования.
@@ -20,7 +20,7 @@ Package logx предоставляет лёгкую и выразительну
 
 # Требования
 
-  - Go 1.27+ (используется пакет log/slog; модуль xlog/v3)
+  - Go 1.27+ (используется пакет log/slog; модуль xlog)
 
 # Сгенерированные методы
 

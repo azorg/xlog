@@ -18,7 +18,7 @@
 
 3. Пакеты
 
-   - корень xlog: импорты cssh/cnet -> github.com/azorg/xlog/v3;
+   - корень xlog: импорты cssh/cnet -> github.com/azorg/xlog;
      go.mod (module /v3, go 1.27, lumberjack); Makefile (PRJ, покрытие).
    - crc16: перенос internal/crc16 -> crc16 (публичный), doc.go.
    - logx, signal, cmd/xlogscan: копии из clear-ssh, адаптация импортов.

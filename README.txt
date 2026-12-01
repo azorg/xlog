@@ -1,4 +1,4 @@
-package xlog // import "github.com/azorg/xlog/v3"
+package xlog // import "github.com/azorg/xlog"
 
 xlog - пакет реализует средства настройки *slog.Logger из стандартного пакета
 "log/slog".
@@ -191,7 +191,7 @@ Middleware позволяет "оборачивать" (в т.ч. цепочка
         MaxSize:    5,     // MB
         MaxAge:     7,     // days
         MaxBackups: 100,   // number
-        UTCTime:    false, // локальное время (по умолчанию)
+        TimeUTC:    false, // локальное время (по умолчанию)
         Compress:   true,
       },
     }
@@ -268,7 +268,7 @@ WithAttrs, но должны получать на вход интерфейсы
 # Утилита xlogscan
 
 Утилита предназначена для проверки целостности файлов журналов в JSON формате с
-помощью сверки контрольных сумм (logSum или LogId).
+помощью сверки контрольных сумм (logSum или logId).
 
 Утилита основана на работе функции ChecksumVerify(), которая возвращает
 структуру типа ChecksumRes по результатам обработки каждой записи. Каждая
@@ -277,26 +277,40 @@ ChecksumVerify.
 
      # Исходные файлы пакета
 
-    	api.go           - Основной API: With*, Log, LogAttrs, Logf, ...
-    	api_generated.go - Сгенерированные "сахарные" методы и функции
-    	generate.go      - Кодогенератор для api_generated.go
-    	default.go       - Default()/SetDefault() - обёртка над slog.Default()/slog.SetDefault()
+    	ansi.go          - ANSI-последовательности для TintHandler
+    	api.go           - API: With*, Log, LogAttrs, Logf, ...
+    	api_generated.go - Сгенерированные методы и функции уровней
+    	buffer.go        - Пул буферов форматирования
+    	checksum.go      - Контрольные суммы записей (CRC16, UUID)
+    	config.go        - Структура Config и подконфигурации
+    	defaults.go      - DefaultConfig()
     	doc.go           - Документация пакета (godoc)
+    	env.go           - Переменные окружения LOG_* (Env/Getenv)
+    	errors.go        - Sentinel-ошибки и DiagWriter
     	fields.go        - Тип Fields, преобразования, LogValue
+    	flags.go         - Флаги -log-* (Flags/UpdateConfig)
+    	generate.go      - Кодогенератор для api_generated.go
+    	handler.go       - NewHandler(), выбор формата
     	helpers.go       - Хелперы: Err, String, Int, Bool
+    	idhandler.go     - Обёртка: goroutine, logId, logSum
     	internal.go      - Внутренние обёртки: logs, logf, logAttrs
-    	level.go         - Тип Level, ParseLevel(), константы уровней: LevelTrace, LevelCrit, и т.п.
+    	level.go         - Тип Level, ParseLevel(), константы уровней
     	logger.go        - Тип Logger (встраивание *slog.Logger)
-    	new.go           - New() - создание с кастомным slog хендлером
-    	nop.go           - NewNop(), nopHandler - для тестов
-    	logx_test.go     - Тесты для компонента Logger
-    	level_test.go    - Тесты для типа Level
-    	...
-    	...
+    	middleware.go    - Middleware и готовые обёртки
+    	new.go           - Фабрики New/NewEx/NewWithWriter/NewLog
+    	nop.go           - NewNop() для тестов и отключения журнала
+    	ratelimit.go     - RateLimiter (группировка повторов)
+    	setup.go         - Setup/SetupLog для глобальных логгеров
+    	tint.go          - TintHandler (человекочитаемый формат)
+    	time.go          - Форматы времени
+    	writer.go        - Writer'ы: канал/файл/ротация/MultiWriter
+    	logx/            - Лёгкий фасад над slog
+    	signal/          - Мост сигналов ОС в каналы
+    	cmd/xlogscan/    - Утилита проверки контрольных сумм
 
 # С чего начать?
 
- 1. Ознакомьтесь со структурой конфигурации Conf
+ 1. Ознакомьтесь со структурой конфигурации Config
  2. Ознакомьтесь со структурой Logger
  3. Ознакомьтесь с интерфейсом Writer
  4. Ознакомьтесь с конструкторами для структуры Logger
@@ -718,7 +732,7 @@ func Env(cfg *Config, prefix ...string)
         LOG_ROTATE_MAX_SIZE    (int: мегабайт)
         LOG_ROTATE_MAX_AGE     (int: суток)
         LOG_ROTATE_MAX_BACKUPS (int: число файлов)
-        LOG_ROTATE_UTC_TIME    (bool: UTC в именах, по умолчанию локальное)
+        LOG_ROTATE_TIME_UTC    (bool: UTC в именах, по умолчанию локальное)
         LOG_ROTATE_COMPRESS    (bool)
 
     Для получения bool значений используется функция StringToBool(), допускаются
@@ -1487,7 +1501,7 @@ type Flags struct {
 	RotateMaxSize          string // -log-rotate-max-size
 	RotateMaxAge           string // -log-rotate-max-age
 	RotateMaxBackups       string // -log-rotate-max-backups
-	RotateUTCTime          string // -log-rotate-utc-time
+	RotateTimeUTC          string // -log-rotate-time-utc
 	RotateCompress         string // -log-rotate-compress
 }
     Flags - структура управления журналированием на основе опций командной
@@ -1557,7 +1571,7 @@ func NewFlags(prefix ...string) *Flags
         -log-rotate-max-size <mb>            - rotate max size (begabytes)
         -log-rotate-max-age <days>           - rotate max age (days)
         -log-rotate-max-backups <num>        - rotate max backup files
-        -log-rotate-utc-time <yes/no>        - use UTC in rotated names (local by default)
+        -log-rotate-time-utc <yes/no>        - use UTC in rotated names (local by default)
         -log-rotate-compress <on/off>        - on/off compress (gzip)
 
 func (f *Flags) UpdateConfig(cfg *Config)
@@ -2262,11 +2276,11 @@ type RotateConfig struct {
 	// На практике рекомендуется задать ограничение, например в 100.
 	MaxBackups int `yaml:"max-backups" json:"max-backups"`
 
-	// UTCTime определяет, используется ли время UTC для форматирования
+	// TimeUTC определяет, используется ли время UTC для форматирования
 	// временных меток в именах ротируемых файлов. По умолчанию (пустой
-	// конфиг, DefaultConfig) UTCTime=false - локальное время (единообразно
+	// конфиг, DefaultConfig) TimeUTC=false - локальное время (единообразно
 	// с меткой журнала); true переключает имена резервных копий на UTC.
-	UTCTime bool `yaml:"utc-time" json:"utc-time"`
+	TimeUTC bool `yaml:"time-utc" json:"time-utc"`
 
 	// Compress определяет, следует ли сжимать ротируемые файлы журнала
 	// с помощью gzip. По умолчанию (если задано false) сжатие не выполняется.
