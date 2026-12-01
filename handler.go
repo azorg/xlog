@@ -73,7 +73,7 @@ func NewHandler(
 			SourceFunc:  cfg.SrcFunc,
 			NoExt:       !cfg.SrcExt,
 			NoLevel:     cfg.LevelOff,
-			TimeUTC:     !cfg.TimeLocal,
+			TimeUTC:     cfg.TimeUTC,
 			TimeFormat:  timeFormat,
 			NoColor:     cfg.ColorOff,
 			ReplaceAttr: nil,
@@ -122,7 +122,7 @@ func NewHandler(
 					return a // вернуть атрибут как есть (это не время)
 				}
 
-				if !cfg.TimeLocal { // вывести метку времени в UTC
+				if cfg.TimeUTC { // вывести метку времени в UTC
 					t = t.UTC()
 					var tstr string
 					if cfg.TimeMicro {
@@ -213,8 +213,10 @@ func NewHandler(
 		mws = append(ms, mws...)
 	}
 
-	// Использовать IdHandler безусловно (для полноценной работы slog.LogValuer'ов)
-	if true || cfg.GoId || cfg.IdOn || cfg.SumOn || len(mws) != 0 {
+	// Использовать IdHandler безусловно: он нужен для полноценной работы
+	// slog.LogValuer'ов и для применения middleware, даже если logId/logSum
+	// и goroutine не запрашивались.
+	{
 
 		// Создать дополнительный хендлер-обёртку
 		// для добавления в журнал goroutine, logId, logSum

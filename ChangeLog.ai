@@ -1,4 +1,48 @@
 2026.12.01 [Вт] (модель AI-ассистент, pi) <AI/pi>
+ * ИЗМЕНЕНО (решение Автора): время по умолчанию - ЛОКАЛЬНОЕ, и это выражено
+   самим полем. Config.TimeLocal заменён на Config.TimeUTC, RotateConfig.
+   LocalTime - на RotateConfig.UTCTime (yaml time-utc / utc-time): пустой
+   конфиг даёт локальное время в метке журнала и в именах ротируемых файлов.
+   Env: LOG_TIME_UTC и LOG_ROTATE_UTC_TIME (вместо LOG_TIME_LOCAL/
+   LOG_ROTATE_LOCAL_TIME); флаги: -log-time-utc, -log-rotate-utc-time.
+   Внутри: handler.timeUTC = cfg.TimeUTC; lumberjack.LocalTime = !UTCTime.
+ * ТЕСТЫ: Test_NewHandler_TimeUTC_Mapping (инверсия не перепутана),
+   Test_NewWriter_RotateUTCTime (маппинг в lumberjack), DefaultConfig
+   проверяет TimeUTC=false/UTCTime=false; env/flags-тесты переведены на
+   новые имена.
+ * ИСПРАВЛЕНО (попутно): в NewHandler условие "if true || ..." заменено на
+   безусловную обёртку IdHandler с комментарием (поведение прежнее).
+ * ДОКУМЕНТАЦИЯ: SPEC C1/C2/C9/H9/W9/E2 и журнал решений 19.5,
+   XLOG-JSON-FORMAT.md, xlog.env, doc.go, CODING-STANDARD (примеры ключей),
+   README/README.txt подпакетов перегенерированы.
+ * СОВМЕСТИМОСТЬ: переименование полей несовместимо для v3, но выполнено до
+   появления реальных потребителей модуля (cterm подключает v3.4.0, поля не
+   использует); зафиксировано в SPEC 19.5.
+
+2026.12.01 [Вт] (модель AI-ассистент, pi) <AI/pi>
+ * ИСПРАВЛЕНО (документация, ревизия против кода): doc.go - примеры
+   вызывали несуществующие GetLvl()/UpdateConf(), упоминали go1.20 и
+   x/exp/slog, использовали старые типы RateLimitConf/RotateConf и поле
+   Color (нет в Config); default.go - "вывод на stdout" (фактически
+   stderr); config.go - "структура конфигурации Conf" (теперь Config),
+   ratelimit.go - RateLimitConf; logx/doc.go - "Go 1.21+" (модуль 1.27);
+   OVERVIEW.md - go1.21/flag.go; xlog.env - опечатка LOG_RATE_LIMT
+   (переменная не читалась) и flush 3000 вместо 5000; SPEC.txt - A8
+   (SlogWithFields), C3 (Validate), W9 (каталоги); README/README.txt
+   подпакетов перегенерированы.
+ * РЕШЕНО (Автор, 2026.12.01): Pipe - пустая строка означает stdout (как
+   в стандартном log), а DefaultConfig() задаёт stderr; комментарий и
+   документация приведены к этому.
+ * РЕШЕНО (Автор, 2026.12.01): время по умолчанию - ЛОКАЛЬНОЕ, единообразно
+   для метки журнала и имён ротируемых файлов (TimeLocal=true,
+   Rotate.LocalTime=true - уже так в DefaultConfig); исправлены
+   комментарии Config.TimeLocal/Rotate.LocalTime, XLOG-JSON-FORMAT.md,
+   SPEC C9/H9, примеры doc.go; xlog.env: LOG_TIME_LOCAL=yes,
+   LOG_ROTATE_LOCAL_TIME=yes.
+ * ТЕСТЫ: Test_DefaultConfig_Values проверяет TimeLocal=true и
+   Rotate.LocalTime=true.
+
+2026.12.01 [Вт] (модель AI-ассистент, pi) <AI/pi>
  * ПУБЛИКАЦИЯ v3 (план 0001): репозиторий github.com/azorg/xlog приведён к
    линии v3.3.1+ (Config/DefaultConfig/Validate, logx, stdlib uuid на
    go1.27, кодогенерация api_generated.go). Модуль - /v3, go 1.27;

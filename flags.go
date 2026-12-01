@@ -38,7 +38,7 @@ type Flags struct {
 	SumChain               string // -log-sum-chain
 	SumAlone               string // -log-sum-alone
 	Time                   string // -log-time
-	TimeLocal              string // -log-time-local
+	TimeUTC                string // -log-time-utc
 	TimeMicro              string // -log-time-micro
 	TimeFormat             string // -log-time-format
 	Src                    string // -log-src
@@ -56,7 +56,7 @@ type Flags struct {
 	RotateMaxSize          string // -log-rotate-max-size
 	RotateMaxAge           string // -log-rotate-max-age
 	RotateMaxBackups       string // -log-rotate-max-backups
-	RotateLocalTime        string // -log-rotate-local-time
+	RotateTimeUTC          string // -log-rotate-time-utc
 	RotateCompress         string // -log-rotate-compress
 }
 
@@ -84,7 +84,7 @@ type Flags struct {
 //	-log-sum-chain <on/off>              - force on/off check sum chain
 //	-log-sum-alone <on/off>              - force on/off add check sum as alone atribute (logSum)
 //	-log-time <on/off>                   - force on/off timestamp
-//	-log-time-local <on/off>             - use local time (UTC by default)
+//	-log-time-utc <on/off>               - use UTC time (local by default)
 //	-log-time-micro <on/off>             - force on/off microseconds in timestamp
 //	-log-time-format <fmt>               - override tinted log time format (e.g. 15:04:05.999 or timeOnly)
 //	-log-src <on/off>                    - force on/off log source file name and line number
@@ -102,7 +102,7 @@ type Flags struct {
 //	-log-rotate-max-size <mb>            - rotate max size (begabytes)
 //	-log-rotate-max-age <days>           - rotate max age (days)
 //	-log-rotate-max-backups <num>        - rotate max backup files
-//	-log-rotate-local-time <yes/no>      - use localtime (default UTC)
+//	-log-rotate-time-utc <yes/no>        - use UTC in rotated names (local by default)
 //	-log-rotate-compress <on/off>        - on/off compress (gzip)
 func NewFlags(prefix ...string) *Flags {
 	return FlagSet(flag.CommandLine, prefix...)
@@ -139,7 +139,7 @@ func FlagSet(fs *flag.FlagSet, prefix ...string) *Flags {
 	fs.StringVar(&f.SumChain, p+"sum-chain", "", "force on/off check sum chain")
 	fs.StringVar(&f.SumAlone, p+"sum-alone", "", "force on/off add check sum as alone atribute (logSum)")
 	fs.StringVar(&f.Time, p+"time", "", "force on/off timestamp")
-	fs.StringVar(&f.TimeLocal, p+"time-local", "", "use local time (UTC by default)")
+	fs.StringVar(&f.TimeUTC, p+"time-utc", "", "use UTC time (local by default)")
 	fs.StringVar(&f.TimeMicro, p+"time-micro", "", "force on/off microseconds in timestamp")
 	fs.StringVar(&f.TimeFormat, p+"time-format", "", "override tinted log time format (e.g. 15:04:05.999 or TimeOnly)")
 	fs.StringVar(&f.Src, p+"src", "", "force on/off log source file name and line number")
@@ -157,7 +157,7 @@ func FlagSet(fs *flag.FlagSet, prefix ...string) *Flags {
 	fs.StringVar(&f.RotateMaxSize, p+"rotate-max-size", "", "rotate max size (begabytes)")
 	fs.StringVar(&f.RotateMaxAge, p+"rotate-max-age", "", "rotate max age (days)")
 	fs.StringVar(&f.RotateMaxBackups, p+"rotate-max-backups", "", "rotate max backup files")
-	fs.StringVar(&f.RotateLocalTime, p+"rotate-local-time", "", "use localtime (default UTC)")
+	fs.StringVar(&f.RotateTimeUTC, p+"rotate-time-utc", "", "use UTC in rotated names (local by default)")
 	fs.StringVar(&f.RotateCompress, p+"rotate-compress", "", "compress (gzip)")
 
 	return f
@@ -226,8 +226,8 @@ func (f *Flags) UpdateConfig(cfg *Config) {
 			cfg.TimeFormat = timeOff
 		}
 	}
-	if f.TimeLocal != "" {
-		cfg.TimeLocal = StringToBool(f.TimeLocal)
+	if f.TimeUTC != "" {
+		cfg.TimeUTC = StringToBool(f.TimeUTC)
 	}
 	if f.TimeMicro != "" {
 		cfg.TimeMicro = StringToBool(f.TimeMicro)
@@ -266,8 +266,8 @@ func (f *Flags) UpdateConfig(cfg *Config) {
 	if f.RotateMaxBackups != "" {
 		cfg.Rotate.MaxBackups = StringToInt(f.RotateMaxBackups)
 	}
-	if f.RotateLocalTime != "" {
-		cfg.Rotate.LocalTime = StringToBool(f.RotateLocalTime)
+	if f.RotateTimeUTC != "" {
+		cfg.Rotate.TimeUTC = StringToBool(f.RotateTimeUTC)
 	}
 	if f.RotateCompress != "" {
 		cfg.Rotate.Compress = StringToBool(f.RotateCompress)

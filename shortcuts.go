@@ -6,14 +6,14 @@ package xlog
 // slog.TextHandler "из коробки" и совместимая с некоторыми проектами
 func OriginalConfig() Config {
 	return Config{
-		Level:     "info",
-		Format:    "logfmt",
-		IdOn:      false,
-		SumOn:     false,
-		Src:       true,
-		SrcPkg:    true,
-		SrcFunc:   true,
-		TimeLocal: true,
+		Level:   "info",
+		Format:  "logfmt",
+		IdOn:    false,
+		SumOn:   false,
+		Src:     true,
+		SrcPkg:  true,
+		SrcFunc: true,
+		TimeUTC: false, // локальное время, как у стандартного log
 	}
 }
 

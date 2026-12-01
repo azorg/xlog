@@ -17,7 +17,7 @@ func DefaultConfig() Config {
 		SumChain:   false,
 		SumAlone:   false,
 		TimeOff:    false,
-		TimeLocal:  true,
+		TimeUTC:    false, // локальное время (по умолчанию)
 		TimeMicro:  false,
 		TimeFormat: "StdTime",
 		Src:        true,
@@ -41,7 +41,7 @@ func DefaultConfig() Config {
 			MaxSize:    10, // MB
 			MaxAge:     10, // days
 			MaxBackups: 100,
-			LocalTime:  true,
+			TimeUTC:    false, // локальное время (по умолчанию)
 			Compress:   true,
 		},
 	}

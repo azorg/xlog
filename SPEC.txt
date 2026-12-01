@@ -83,7 +83,7 @@ SPEC.txt                                 Дата: 2026.12.01
     A6   Default() *Logger - логгер по умолчанию; никогда не nil.
     A7   NewNop() *Logger - логгер, отбрасывающий всё (Enabled=false),
          без аллокаций на запись.
-    A8   FromSlog(*slog.Logger) *Logger, Slog()/SlogWithFields - конверсия
+    A8   FromSlog(*slog.Logger) *Logger, Slog() *slog.Logger - конверсия
          в обе стороны без потери атрибутов и уровня.
     A9   Уровневые методы и функции: Flood/Trace/Debug/Info/Notice/Warn/
          Error/Crit/Alert/Emerg/Fatal/Panic (+ f-варианты, + Context-варианты)
@@ -126,17 +126,20 @@ SPEC.txt                                 Дата: 2026.12.01
 6.  Требования: конфигурация (C)
 
     C1   Config: level, pipe, file, file-mode, format, go-id, id-on, sum-on,
-         sum-full, sum-chain, sum-alone, time-off, time-local, time-micro,
+         sum-full, sum-chain, sum-alone, time-off, time-utc, time-micro,
          time-format, src, src-pkg, src-func, src-ext, src-fields, color-off,
          level-off, prefix, add-key, add-value, rate-limit, rotate.
     C2   DefaultConfig() - значения по умолчанию: level=info,
-         pipe=stderr, file-mode=0640, format=tint, time-local=true,
+         pipe=stderr, file-mode=0640, format=tint, time-utc=false,
          src=true, src-pkg=true, rotate.enable=true, max-size=10,
          max-age=10, max-backups=100, compress=true,
          rate-limit={max-num=100, interval-ms=1000, flush-period-ms=5000}.
-    C3   Validate(): пустые/недопустимые значения заменяются умолчаниями;
-         нечисловые file-mode/уровни/форматы дают умолчание или ошибку с
-         понятным текстом; отрицательные размеры/интервалы нормализуются.
+    C3   Normalize/умолчания работают при создании логгера: пустые и
+         нечисловые file-mode/уровни/форматы заменяются умолчаниями (с
+         диагностикой в DiagWriter), отрицательные размеры/интервалы
+         нормализуются (RateLimiter: 100/1000/5000). Отдельного метода
+         Config.Validate() нет (осознанно: конфигурация - структура без
+         скрытой валидации).
     C4   Приоритет источников: DefaultConfig < Env(LOG_*) < flags
          (-log-*) < явная правка Config приложением. Каждый следующий
          источник перекрывает только заданные (непустые) значения.
@@ -147,13 +150,16 @@ SPEC.txt                                 Дата: 2026.12.01
          default|std; регистр не важен; неизвестный формат - ошибка
          настройки/умолчание с предупреждением.
     C7   Теги полей Config: yaml/json в kebab-case (kebab в YAML, camel в
-         JSON - историческая совместимость), doc-тег с русским описанием.
-         Config вставляется в YAML-конфигурацию приложения как раздел.
+         JSON - историческая совместимость). doc-тегов нет (описание -
+         комментарий над полем). Config вставляется в YAML-конфигурацию
+         приложения как раздел.
     C8   Пути: file - путь к файлу журнала; поддерживаются относительные и
          абсолютные; раскрытие ~ и переменных - на стороне приложения.
-    C9   Время: по умолчанию UTC; time-local - локальное; time-format -
-         именованный формат (StdTime, RFC3339Micro, ...) или
-         пользовательский шаблон; time-micro добавляет микросекунды.
+    C9   Время: по умолчанию ЛОКАЛЬНОЕ (time-utc=false, в т.ч. пустой
+         конфиг); time-utc=true переключает метку на UTC. time-format задаёт вид метки
+         (StdTime, RFC3339Micro, ...) или пользовательский шаблон;
+         time-micro добавляет микросекунды. Ротация: rotate.local-time=true
+         (rotate.time-utc=false) - имена резервных копий в локальном времени.
     C10  Источник (source): src, src-pkg, src-func, src-ext включают
          файл/пакет/функцию/расширение; src-fields - дополнительные поля
          источника (SrcFields), обновляемые в рантайме (FieldsProvider).
@@ -161,7 +167,7 @@ SPEC.txt                                 Дата: 2026.12.01
          add-key/add-value (постоянный атрибут записи).
     C12  Обновление: UpdateConfig(&cfg) переносит заданные значения флагов;
          Env(&cfg) - переменные LOG_*; повторный вызов идемпотентен.
-    C13  xlog.env - эталонный список переменных; состав и значения
+    C13  xlog.env - пример полного набора переменных; состав (не значения)
          совпадают с env.go (проверяется тестом).
     C14  Конфигурация не содержит секретов; значения env/флагов не
          выводятся в журнал целиком.
@@ -174,13 +180,13 @@ SPEC.txt                                 Дата: 2026.12.01
          параметром Env(&cfg, "MY_").
     E2   Состав переменных: LOG_LEVEL, LOG_PIPE, LOG_FILE, LOG_FILE_MODE,
          LOG_FORMAT, LOG_GOID, LOG_ID, LOG_SUM, LOG_SUM_FULL,
-         LOG_SUM_CHAIN, LOG_SUM_ALONE, LOG_TIME, LOG_TIME_LOCAL,
+         LOG_SUM_CHAIN, LOG_SUM_ALONE, LOG_TIME, LOG_TIME_UTC,
          LOG_TIME_MICRO, LOG_TIME_FORMAT, LOG_SRC, LOG_SRC_PKG,
          LOG_SRC_FUNC, LOG_SRC_EXT, LOG_SOURCE, LOG_COLOR, LOG_LEVEL_OFF,
          LOG_RATE_LIMIT, LOG_RATE_LIMIT_MAX_NUM,
          LOG_RATE_LIMIT_INTERVAL_MS, LOG_RATE_LIMIT_FLUSH_PERIOD_MS,
          LOG_ROTATE, LOG_ROTATE_MAX_SIZE, LOG_ROTATE_MAX_AGE,
-         LOG_ROTATE_MAX_BACKUPS, LOG_ROTATE_LOCAL_TIME, LOG_ROTATE_COMPRESS.
+         LOG_ROTATE_MAX_BACKUPS, LOG_ROTATE_TIME_UTC, LOG_ROTATE_COMPRESS.
     E3   Булевы значения: on/off, true/false, yes/no, 1/0 (регистр не
          важен); неизвестное значение - "не задано".
     E4   Флаги: префикс по умолчанию -log- (DefaultFlagPrefix),
@@ -212,7 +218,7 @@ SPEC.txt                                 Дата: 2026.12.01
          атрибуты; отключение группы не влияет на соседние.
     H8   Пустые атрибуты (helpers Err/String/Int/Bool) не выводятся.
     H9   time-off убирает метку времени; time-format задаёт её вид;
-         time-local переключает зону; время по умолчанию - UTC.
+         time-utc=true переключает зону на UTC; по умолчанию - локальная.
     H10  Источник (source) выводится по настройкам src/src-pkg/src-func/
          src-ext; SrcFields добавляет поля, не ломая формат.
     H11  AddKey/AddValue и Prefix добавляются к каждой записи.
@@ -235,7 +241,7 @@ SPEC.txt                                 Дата: 2026.12.01
     W3   Writer (интерфейс) умеет IsRotatable/Rotate/Close/Write;
          ErrNotRotatable для нереализуемых операций (не паника).
     W4   Ротация через lumberjack: enable, max-size (МБ), max-age (дни),
-         max-backups, local-time, compress; ошибка ротации - WARN, запись
+         max-backups, time-utc, compress; ошибка ротации - WARN, запись
          продолжается в новый файл.
     W5   NewWriter(cfg) возвращает приёмник по конфигурации, NewMultiWriter
          объединяет несколько, NewLineWriter заменяет \n на \r\n для
@@ -246,8 +252,9 @@ SPEC.txt                                 Дата: 2026.12.01
          ошибку io.ErrClosedPipe или пишет в никуда согласно контракту).
     W8   Ошибка записи в один из приёмников MultiWriter не теряет запись в
          остальных; ошибки агрегируются (errors.Join).
-    W9   Файлы журналов создаются в каталоге файла (не создают каталоги
-         молча); отсутствие прав - понятная ошибка/переход на канал.
+    W9   Каталог файла журнала создаётся при необходимости (MkdirAll,
+         права выводятся из FileMode); при ошибке создания/открытия -
+         диагностика в DiagWriter и переход на канал (stdout).
     W10  Ротация не следует символическим ссылкам вслепую; права нового
          файла соответствуют FileMode.
 
@@ -422,6 +429,12 @@ SPEC.txt                                 Дата: 2026.12.01
     19.4. (2026.12.01) Единственный источник истины - репозиторий
           github.com/azorg/xlog; копии в cnet/clear-ssh замораживаются,
           потребители переходят на модуль /v3.
-    19.5. (2026.12.01) CRC16 включена внутрь модуля (crc16),
+    19.5. (2026.12.01) Время по умолчанию - локальное, единообразно для
+          журнала и имён ротируемых файлов. Поля переименованы и
+          инвертированы: Config.TimeUTC (yaml time-utc) и
+          RotateConfig.TimeUTC (yaml time-utc); пустой конфиг даёт
+          локальное время. Прежние TimeLocal/LocalTime удалены до
+          появления реальных потребителей v3.
+    19.6. (2026.12.01) CRC16 включена внутрь модуля (crc16),
           чтобы не тянуть sigurn/crc16 ради одной функции.
 
