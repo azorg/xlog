@@ -3,7 +3,7 @@
 # signal
 
 ```go
-import "github.com/azorg/xlog/v3/signal"
+import "github.com/azorg/xlog/signal"
 ```
 
 Package signal implement some signal bridge to channels. File: "signal.go"
