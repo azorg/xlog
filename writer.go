@@ -211,7 +211,7 @@ func NewWriter(
 			MaxSize:    maxSize,
 			MaxAge:     rotate.MaxAge,
 			MaxBackups: rotate.MaxBackups,
-			LocalTime:  rotate.LocalTime,
+			LocalTime:  !rotate.TimeUTC,
 			Compress:   rotate.Compress,
 		}
 	}

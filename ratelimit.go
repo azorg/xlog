@@ -49,8 +49,8 @@ type rateLimitItem struct {
 
 	// Кольцевой буфер с временными метки последних
 	// сообщений данного класса (Unix time, мс) за период IntervalMs [мс]
-	// из структуры RateLimitConf.
-	// Размер слайса - MaxNum из структуры RateLimitConf.
+	// из структуры RateLimitConfig.
+	// Размер слайса - MaxNum из структуры RateLimitConfig.
 	ring []int64
 
 	next int // индекс для следующей метки в кольцевом буфере

@@ -21,9 +21,9 @@ xlog - пакет реализует средства настройки *slog.L
 Есть возможность дополнения каждого сообщения в журнале специальным UUID
 идентификатором содержащем монотонное время и контрольную сумму.
 
-Используемый пакет "log/slog" включен в стандартную поставку Go начиная с
-версии go1.21. Для использования с go1.20 может использоваться экспериментальный
-пакет "golang.org/x/exp/slog" (потребуется миграция).
+Пакет "log/slog" входит в стандартную поставку Go с версии 1.21; сам xlog
+требует Go 1.27+ (часть файлов помечена `//go:build go1.27`), а зависимость
+от google/uuid заменена стандартным пакетом "uuid".
 
 Для реализации ротации файлов журналов используется пакет
 "gopkg.in/natefinch/lumberjack.v2".
@@ -92,7 +92,7 @@ slog и использование "сахарных" методов не обя
 
 	// Использовать глобальные логгеры log/slog
 	slog.Debug("debug message", "value", 42)
-	slog.Info("simple slog", "logLevel", GetLvl())
+	slog.Info("simple slog", "logLevel", xlog.GetLevel())
 	slog.Error("error", "err", errors.New("some error"))
 	log.Print("legacy logger")
 
@@ -101,7 +101,7 @@ slog и использование "сахарных" методов не обя
 	logFlags := xlog.NewFlags()  // создать набор опций (*xlog.Flags)
 	logCfg := xlog.Config{}      // подготовить структуру конфигурации логгера
 	flag.Parse()                 // обогатить logFlags из опций командной строки
-	logFlags.UpdateConf(&logCfg) // обогатить logCfg опциями командной строки
+	logFlags.UpdateConfig(&logCfg) // обогатить logCfg опциями командной строки
 
 	log := xlog.New(logCfg) // создать логгер (*xlog.Logger)
 	logger := log.Logger    // получить указатель на *slog.Logger
@@ -181,7 +181,7 @@ Middleware позволяет реализовывать "хуки/обёртк�
 	  SumOn:     true,
 	  SumFull:   true,
 	  SumAlone:  false,
-	  TimeLocal: false, // UTC
+	  TimeUTC:   false, // локальное время (по умолчанию)
 	  Src:       true,
 	  SrcPkg:    true,
 	  SrcFunc:   true,
@@ -189,18 +189,18 @@ Middleware позволяет реализовывать "хуки/обёртк�
 	    "id":   "xservice", // идентификатор сервиса
 	    "host": "xservice.example.com",
 	  },
-	  RateLimit: RateLimitConf{
+	  RateLimit: xlog.RateLimitConfig{
 	    Disable:       false, // не отключать Rate Limiter
 	    MaxNum:        100,   // максимальное число однотипных сообщений [шт]
 	    IntervalMs:    1000,  // за заданный период времени [мс]
-			FlushPeriodMs: 3000,  // период сброса задержанных сообщений [мс]
+			FlushPeriodMs: 5000,  // период сброса задержанных сообщений [мс]
 	   },
-	  Rotate: xlog.RotateConf{
+	  Rotate: xlog.RotateConfig{
 	    Enable:     true,
 	    MaxSize:    5,     // MB
 	    MaxAge:     7,     // days
 	    MaxBackups: 100,   // number
-	    LocalTime:  false, // UTC
+	    TimeUTC:    false, // локальное время (по умолчанию)
 	    Compress:   true,
 	  },
 	}
@@ -216,12 +216,12 @@ Middleware позволяет реализовывать "хуки/обёртк�
 	  GoId:       false,
 	  IdOn:       true,
 	  SumOn:      true,
-	  TimeLocal:  true,    // Local time
+	  TimeUTC:    false,   // локальное время (по умолчанию)
 	  TimeFormat: "space", // 2006-01-02_15.04.05.999999999
 	  Src:        true,
 	  SrcPkg:     false,
 	  SrcFunc:    false,
-	  Color:      true,
+	  ColorOff:   false, // цвет включён
 	}
 
 	// Создать "Multi Handler" логгер (stdout/text + file/JSON)
@@ -277,7 +277,7 @@ With и WithAttrs, но должны получать на вход интерф
 # Утилита xlogscan
 
 Утилита предназначена для проверки целостности файлов журналов в JSON формате
-с помощью сверки контрольных сумм (logSum или LogId).
+с помощью сверки контрольных сумм (logSum или logId).
 
 Утилита основана на работе функции ChecksumVerify(), которая возвращает
 структуру типа ChecksumRes по результатам обработки каждой записи.
@@ -286,26 +286,40 @@ With и WithAttrs, но должны получать на вход интерф
 
 	 # Исходные файлы пакета
 
-		api.go           - Основной API: With*, Log, LogAttrs, Logf, ...
-		api_generated.go - Сгенерированные "сахарные" методы и функции
-		generate.go      - Кодогенератор для api_generated.go
-		default.go       - Default()/SetDefault() - обёртка над slog.Default()/slog.SetDefault()
+		ansi.go          - ANSI-последовательности для TintHandler
+		api.go           - API: With*, Log, LogAttrs, Logf, ...
+		api_generated.go - Сгенерированные методы и функции уровней
+		buffer.go        - Пул буферов форматирования
+		checksum.go      - Контрольные суммы записей (CRC16, UUID)
+		config.go        - Структура Config и подконфигурации
+		defaults.go      - DefaultConfig()
 		doc.go           - Документация пакета (godoc)
+		env.go           - Переменные окружения LOG_* (Env/Getenv)
+		errors.go        - Sentinel-ошибки и DiagWriter
 		fields.go        - Тип Fields, преобразования, LogValue
+		flags.go         - Флаги -log-* (Flags/UpdateConfig)
+		generate.go      - Кодогенератор для api_generated.go
+		handler.go       - NewHandler(), выбор формата
 		helpers.go       - Хелперы: Err, String, Int, Bool
+		idhandler.go     - Обёртка: goroutine, logId, logSum
 		internal.go      - Внутренние обёртки: logs, logf, logAttrs
-		level.go         - Тип Level, ParseLevel(), константы уровней: LevelTrace, LevelCrit, и т.п.
+		level.go         - Тип Level, ParseLevel(), константы уровней
 		logger.go        - Тип Logger (встраивание *slog.Logger)
-		new.go           - New() - создание с кастомным slog хендлером
-		nop.go           - NewNop(), nopHandler - для тестов
-		logx_test.go     - Тесты для компонента Logger
-		level_test.go    - Тесты для типа Level
-		...
-		...
+		middleware.go    - Middleware и готовые обёртки
+		new.go           - Фабрики New/NewEx/NewWithWriter/NewLog
+		nop.go           - NewNop() для тестов и отключения журнала
+		ratelimit.go     - RateLimiter (группировка повторов)
+		setup.go         - Setup/SetupLog для глобальных логгеров
+		tint.go          - TintHandler (человекочитаемый формат)
+		time.go          - Форматы времени
+		writer.go        - Writer'ы: канал/файл/ротация/MultiWriter
+		logx/            - Лёгкий фасад над slog
+		signal/          - Мост сигналов ОС в каналы
+		cmd/xlogscan/    - Утилита проверки контрольных сумм
 
 # С чего начать?
 
- 1. Ознакомьтесь со структурой конфигурации Conf
+ 1. Ознакомьтесь со структурой конфигурации Config
  2. Ознакомьтесь со структурой Logger
  3. Ознакомьтесь с интерфейсом Writer
  4. Ознакомьтесь с конструкторами для структуры Logger

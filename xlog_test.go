@@ -504,29 +504,29 @@ func TestMultiHandler(t *testing.T) {
 
 	// Настройки журнала для вывода в JSON файл с ротацией
 	cfg := Config{
-		Level:     "debug",
-		File:      "logs/file.log",
-		FileMode:  "0600",
-		Format:    "json", // JSON handler
-		GoId:      true,
-		IdOn:      true,
-		SumOn:     true,
-		SumFull:   true,
-		SumAlone:  true,
-		TimeLocal: false, // UTC
-		Src:       true,
-		SrcPkg:    true,
-		SrcFunc:   true,
+		Level:    "debug",
+		File:     "logs/file.log",
+		FileMode: "0600",
+		Format:   "json", // JSON handler
+		GoId:     true,
+		IdOn:     true,
+		SumOn:    true,
+		SumFull:  true,
+		SumAlone: true,
+		TimeUTC:  true, // UTC
+		Src:      true,
+		SrcPkg:   true,
+		SrcFunc:  true,
 		SrcFields: &Fields{
 			"id":   "itcagent", // идентификатор сервиса
 			"host": "arm1.dev.corp.com",
 		},
 		Rotate: RotateConfig{
 			Enable:     true,
-			MaxSize:    5,     // MB
-			MaxAge:     7,     // days
-			MaxBackups: 100,   // number
-			LocalTime:  false, // UTC
+			MaxSize:    5,    // MB
+			MaxAge:     7,    // days
+			MaxBackups: 100,  // number
+			TimeUTC:    true, // UTC
 			Compress:   true,
 		},
 	}
@@ -542,7 +542,7 @@ func TestMultiHandler(t *testing.T) {
 		GoId:       false,
 		IdOn:       false,
 		SumOn:      false,
-		TimeLocal:  true,    // Local time
+		TimeUTC:    false,   // Local time
 		TimeFormat: "space", // 2006-01-02_15.04.05.999999999
 		Src:        true,
 		SrcPkg:     false,
@@ -563,19 +563,19 @@ func TestRateLimit(t *testing.T) {
 
 	// Настройки журнала
 	cfg := Config{
-		Level:     "debug",
-		Pipe:      "stderr",
-		Format:    "tint",
-		ColorOff:  false,
-		GoId:      false,
-		IdOn:      false,
-		SumOn:     false,
-		SumFull:   false,
-		SumAlone:  false,
-		TimeLocal: true, // UTC off
-		Src:       true,
-		SrcPkg:    false,
-		SrcFunc:   false,
+		Level:    "debug",
+		Pipe:     "stderr",
+		Format:   "tint",
+		ColorOff: false,
+		GoId:     false,
+		IdOn:     false,
+		SumOn:    false,
+		SumFull:  false,
+		SumAlone: false,
+		TimeUTC:  false, // Local time
+		Src:      true,
+		SrcPkg:   false,
+		SrcFunc:  false,
 		SrcFields: &Fields{
 			"id": "rl-tst", // идентификатор сервиса
 		},
@@ -587,10 +587,10 @@ func TestRateLimit(t *testing.T) {
 		},
 		Rotate: RotateConfig{
 			Enable:     false,
-			MaxSize:    5,     // MB
-			MaxAge:     7,     // days
-			MaxBackups: 100,   // number
-			LocalTime:  false, // UTC
+			MaxSize:    5,    // MB
+			MaxAge:     7,    // days
+			MaxBackups: 100,  // number
+			TimeUTC:    true, // UTC
 			Compress:   true,
 		},
 	}
@@ -616,19 +616,19 @@ func TestRateLimit(t *testing.T) {
 func TestToString(t *testing.T) {
 	fmt.Println("\n>>> Test convert net.TCPAddr to string")
 	cfg := Config{
-		Level:     "debug",
-		Pipe:      "stderr",
-		Format:    "tint",
-		ColorOff:  false,
-		GoId:      false,
-		IdOn:      false,
-		SumOn:     false,
-		SumFull:   false,
-		SumAlone:  false,
-		TimeLocal: true, // UTC off
-		Src:       true,
-		SrcPkg:    false,
-		SrcFunc:   false,
+		Level:    "debug",
+		Pipe:     "stderr",
+		Format:   "tint",
+		ColorOff: false,
+		GoId:     false,
+		IdOn:     false,
+		SumOn:    false,
+		SumFull:  false,
+		SumAlone: false,
+		TimeUTC:  false, // Local time
+		Src:      true,
+		SrcPkg:   false,
+		SrcFunc:  false,
 	}
 
 	Env(&cfg)

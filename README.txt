@@ -16,9 +16,9 @@ middleware для реализации различных "хуков", "фил�
 Есть возможность дополнения каждого сообщения в журнале специальным UUID
 идентификатором содержащем монотонное время и контрольную сумму.
 
-Используемый пакет "log/slog" включен в стандартную поставку Go начиная с версии
-go1.21. Для использования с go1.20 может использоваться экспериментальный пакет
-"golang.org/x/exp/slog" (потребуется миграция).
+Пакет "log/slog" входит в стандартную поставку Go с версии 1.21; сам xlog
+требует Go 1.27+ (часть файлов помечена `//go:build go1.27`), а зависимость от
+google/uuid заменена стандартным пакетом "uuid".
 
 Для реализации ротации файлов журналов используется пакет
 "gopkg.in/natefinch/lumberjack.v2".
@@ -86,7 +86,7 @@ Handler'а.
 
     // Использовать глобальные логгеры log/slog
     slog.Debug("debug message", "value", 42)
-    slog.Info("simple slog", "logLevel", GetLvl())
+    slog.Info("simple slog", "logLevel", xlog.GetLevel())
     slog.Error("error", "err", errors.New("some error"))
     log.Print("legacy logger")
 
@@ -96,7 +96,7 @@ Handler'а.
     logFlags := xlog.NewFlags()  // создать набор опций (*xlog.Flags)
     logCfg := xlog.Config{}      // подготовить структуру конфигурации логгера
     flag.Parse()                 // обогатить logFlags из опций командной строки
-    logFlags.UpdateConf(&logCfg) // обогатить logCfg опциями командной строки
+    logFlags.UpdateConfig(&logCfg) // обогатить logCfg опциями командной строки
 
     log := xlog.New(logCfg) // создать логгер (*xlog.Logger)
     logger := log.Logger    // получить указатель на *slog.Logger
@@ -172,7 +172,7 @@ Middleware позволяет "оборачивать" (в т.ч. цепочка
       SumOn:     true,
       SumFull:   true,
       SumAlone:  false,
-      TimeLocal: false, // UTC
+      TimeUTC:   false, // локальное время (по умолчанию)
       Src:       true,
       SrcPkg:    true,
       SrcFunc:   true,
@@ -180,18 +180,18 @@ Middleware позволяет "оборачивать" (в т.ч. цепочка
         "id":   "xservice", // идентификатор сервиса
         "host": "xservice.example.com",
       },
-      RateLimit: RateLimitConf{
+      RateLimit: xlog.RateLimitConfig{
         Disable:       false, // не отключать Rate Limiter
         MaxNum:        100,   // максимальное число однотипных сообщений [шт]
         IntervalMs:    1000,  // за заданный период времени [мс]
-    		FlushPeriodMs: 3000,  // период сброса задержанных сообщений [мс]
+    		FlushPeriodMs: 5000,  // период сброса задержанных сообщений [мс]
        },
-      Rotate: xlog.RotateConf{
+      Rotate: xlog.RotateConfig{
         Enable:     true,
         MaxSize:    5,     // MB
         MaxAge:     7,     // days
         MaxBackups: 100,   // number
-        LocalTime:  false, // UTC
+        UTCTime:    false, // локальное время (по умолчанию)
         Compress:   true,
       },
     }
@@ -207,12 +207,12 @@ Middleware позволяет "оборачивать" (в т.ч. цепочка
       GoId:       false,
       IdOn:       true,
       SumOn:      true,
-      TimeLocal:  true,    // Local time
+      TimeUTC:    false,   // локальное время (по умолчанию)
       TimeFormat: "space", // 2006-01-02_15.04.05.999999999
       Src:        true,
       SrcPkg:     false,
       SrcFunc:    false,
-      Color:      true,
+      ColorOff:   false, // цвет включён
     }
 
     // Создать "Multi Handler" логгер (stdout/text + file/JSON)
@@ -705,7 +705,7 @@ func Env(cfg *Config, prefix ...string)
         LOG_SUM_CHAIN   (bool)
         LOG_SUM_ALONE   (bool)
         LOG_TIME        (bool)
-        LOG_TIME_LOCAL  (bool)
+        LOG_TIME_UTC    (bool: UTC, по умолчанию локальное время)
         LOG_TIME_MICRO  (bool)
         LOG_TIME_FORMAT (string: "default", "lab", "15.04.05"...)
         LOG_SRC         (bool)
@@ -718,7 +718,7 @@ func Env(cfg *Config, prefix ...string)
         LOG_ROTATE_MAX_SIZE    (int: мегабайт)
         LOG_ROTATE_MAX_AGE     (int: суток)
         LOG_ROTATE_MAX_BACKUPS (int: число файлов)
-        LOG_ROTATE_LOCAL_TIME  (bool)
+        LOG_ROTATE_UTC_TIME    (bool: UTC в именах, по умолчанию локальное)
         LOG_ROTATE_COMPRESS    (bool)
 
     Для получения bool значений используется функция StringToBool(), допускаются
@@ -1242,8 +1242,10 @@ type Config struct {
 	Level string "yaml:\"level\" json:\"level\" doc:\"Заданный исходный уровень журналирования. Задается или строкой (trace/debug/info/warn/error/crit/fatal/...), или строкой, содержащей целое десятичное число в нотации `slog.Level` (см. константы типа LevelTrace/LevelInfo/...). Доступ к полю Level структуры Logger позволяет изменять текущий уровень логирования в процессе выполнения программы. Пустая строка интерпретируется как уровень \\\"info\\\". all    = slog.Level(-20) - выводить все сообщения flood  = slog.Level(-12) - чрезвычайно избыточный уровень журналирования trace  = slog.Level(-8)  - уровень трассировки всех вызовов и переходов (syslog) debug  = slog.LevelDebug - уровень вывода отладочных сообщений (опытная эксплуатация) info   = slog.LevelInfo  - уровень вывода только информационных сообщений (эксплуатация) notice = slog.Level(2)   - дополнительный уровень важных уведомлений (syslog) warn   = slog.LevelWarn  - уровень предупреждений error  = slog.LevelError - уровень стандартных ошибок crit   = slog.Level(10)  - уровень критических ошибок alert  = slog.Level(12)  - уровень серьезных ошибок (syslog) emerg  = slog.Level(14)  - уровень аварии (syslog) fatal  = slog.Level(16)  - уровень вывода чрезвычайных ошибок с завершением программы panic  = slog.Level(18)  - уровень вывода чрезвычайных сообщений перед паникой silent = slog.Level(20)  - не выводит ничего\""
 
 	// Заданный выходной поток ("stdout", "stderr", "null" или пустая строка).
-	// Если поток не задан (пустая строка) и не задан файл журнала (пустая
-	// строка), то по умолчанию используется "stdout" (действие по умолчанию).
+	// Пустая строка при пустом File означает "stdout" (поведение
+	// стандартного log), а DefaultConfig() задаёт "stderr" - для приложений
+	// диагностика по умолчанию идёт в stderr, а stdout остаётся для данных.
+	// Если задан File, журнал идёт в файл (и в Pipe, если он задан явно).
 	// Отключить полностью формирование журнала можно только установкой
 	// Pipe="null" и File="".
 	Pipe string `yaml:"pipe" json:"pipe"`
@@ -1327,9 +1329,10 @@ type Config struct {
 	// времени добавляется автоматически и этого достаточно.
 	TimeOff bool `yaml:"time-off" json:"time-off"`
 
-	// Признак использования локального времени в метке времени
-	// (по умолчанию используется UTC)
-	TimeLocal bool `yaml:"time-local" json:"time-local"`
+	// Признак использования времени UTC в метке времени.
+	// По умолчанию (пустой конфиг, DefaultConfig) TimeUTC=false -
+	// используется ЛОКАЛЬНОЕ время; TimeUTC=true переключает метку на UTC.
+	TimeUTC bool `yaml:"time-utc" json:"time-utc"`
 
 	// Признак использования метки времени с микросекундами.
 	// По умолчанию метка времени для форматов Tinted/JSON/Logfmt
@@ -1466,7 +1469,7 @@ type Flags struct {
 	SumChain               string // -log-sum-chain
 	SumAlone               string // -log-sum-alone
 	Time                   string // -log-time
-	TimeLocal              string // -log-time-local
+	TimeUTC                string // -log-time-utc
 	TimeMicro              string // -log-time-micro
 	TimeFormat             string // -log-time-format
 	Src                    string // -log-src
@@ -1484,7 +1487,7 @@ type Flags struct {
 	RotateMaxSize          string // -log-rotate-max-size
 	RotateMaxAge           string // -log-rotate-max-age
 	RotateMaxBackups       string // -log-rotate-max-backups
-	RotateLocalTime        string // -log-rotate-local-time
+	RotateUTCTime          string // -log-rotate-utc-time
 	RotateCompress         string // -log-rotate-compress
 }
     Flags - структура управления журналированием на основе опций командной
@@ -1536,7 +1539,7 @@ func NewFlags(prefix ...string) *Flags
         -log-sum-chain <on/off>              - force on/off check sum chain
         -log-sum-alone <on/off>              - force on/off add check sum as alone atribute (logSum)
         -log-time <on/off>                   - force on/off timestamp
-        -log-time-local <on/off>             - use local time (UTC by default)
+        -log-time-utc <on/off>               - use UTC time (local by default)
         -log-time-micro <on/off>             - force on/off microseconds in timestamp
         -log-time-format <fmt>               - override tinted log time format (e.g. 15:04:05.999 or timeOnly)
         -log-src <on/off>                    - force on/off log source file name and line number
@@ -1554,7 +1557,7 @@ func NewFlags(prefix ...string) *Flags
         -log-rotate-max-size <mb>            - rotate max size (begabytes)
         -log-rotate-max-age <days>           - rotate max age (days)
         -log-rotate-max-backups <num>        - rotate max backup files
-        -log-rotate-local-time <yes/no>      - use localtime (default UTC)
+        -log-rotate-utc-time <yes/no>        - use UTC in rotated names (local by default)
         -log-rotate-compress <on/off>        - on/off compress (gzip)
 
 func (f *Flags) UpdateConfig(cfg *Config)
@@ -1674,8 +1677,8 @@ func Current() *Logger
 
 func Default() *Logger
     Default() создает логгер по умолчанию на основе первородного slog логгера
-    по умолчанию (без каких-либо опций, с выводом на stdout), но с возможностью
-    управления уровнем логирования.
+    по умолчанию (без каких-либо опций, с выводом туда же, куда пишет slog по
+    умолчанию - в stderr), но с возможностью управления уровнем логирования.
 
 func FromSlog(logger *slog.Logger) *Logger
     FromSlog создает X-logger из *slog.Logger. У результирующего "суррогатного"
@@ -2259,11 +2262,11 @@ type RotateConfig struct {
 	// На практике рекомендуется задать ограничение, например в 100.
 	MaxBackups int `yaml:"max-backups" json:"max-backups"`
 
-	// Местное время определяет, является ли время, используемое для
-	// форматирования временных меток в файлах резервных копий, местным
-	// временем компьютера. По умолчанию (если задано false), используется
-	// время UTC.
-	LocalTime bool `yaml:"local-time" json:"local-time"`
+	// UTCTime определяет, используется ли время UTC для форматирования
+	// временных меток в именах ротируемых файлов. По умолчанию (пустой
+	// конфиг, DefaultConfig) UTCTime=false - локальное время (единообразно
+	// с меткой журнала); true переключает имена резервных копий на UTC.
+	UTCTime bool `yaml:"utc-time" json:"utc-time"`
 
 	// Compress определяет, следует ли сжимать ротируемые файлы журнала
 	// с помощью gzip. По умолчанию (если задано false) сжатие не выполняется.
@@ -2271,7 +2274,7 @@ type RotateConfig struct {
 }
     Параметры ротации файлов журналов (унаследовано от lumberjack). См.
     https://github.com/natefinch/lumberjack Структура встроена в структуру
-    конфигурации Conf.
+    конфигурации Config.
 
 type Stringer interface {
 	String() string

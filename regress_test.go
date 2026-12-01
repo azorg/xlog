@@ -104,7 +104,7 @@ func Test_NewHandler_TimeFormatApplied(t *testing.T) {
 		Level:      "info",
 		Format:     "tint",
 		TimeFormat: "15:04:05",
-		TimeLocal:  true,
+		TimeUTC:    false,
 		ColorOff:   true,
 	}
 	log := NewWithWriter(cfg, &buf)
@@ -256,5 +256,52 @@ func Test_Logger_Rotate_NotRotatable(t *testing.T) {
 	}
 	if err := log.Rotate(); !errors.Is(err, ErrNotRotatable) {
 		t.Errorf("Rotate() = %v, want ErrNotRotatable", err)
+	}
+}
+
+// Test_NewHandler_TimeUTC_Mapping - TimeUTC=false (умолчание) означает
+// локальное время, TimeUTC=true - UTC; перепутанная инверсия недопустима
+// (SPEC C9, решение 19.5).
+func Test_NewHandler_TimeUTC_Mapping(t *testing.T) {
+	for _, utc := range []bool{false, true} {
+		cfg := Config{
+			Level:     "info",
+			Format:    "tint",
+			TimeUTC:   utc,
+			RateLimit: RateLimitConfig{Disable: true}, // без обёрток
+		}
+		h, _ := NewHandler(cfg, NewNop().Writer)
+
+		// NewHandler всегда оборачивает хендлер в IdHandler (LogValuer),
+		// поэтому проверяем внутренний хендлер.
+		if ih, ok := h.(*IdHandler); ok {
+			h = ih.handler
+		}
+		th, ok := h.(*TintHandler)
+		if !ok {
+			t.Fatalf("handler type = %T, want *TintHandler", h)
+		}
+		if th.timeUTC != utc {
+			t.Errorf("TimeUTC=%v -> handler.timeUTC=%v", utc, th.timeUTC)
+		}
+	}
+}
+
+// Test_NewWriter_RotateTimeUTC - RotateConfig.TimeUTC=false (умолчание)
+// даёт локальное время в именах ротируемых файлов (lumberjack LocalTime=true).
+func Test_NewWriter_RotateTimeUTC(t *testing.T) {
+	path := t.TempDir() + "/app.log"
+
+	for _, utc := range []bool{false, true} {
+		cfg := RotateConfig{Enable: true, MaxSize: 1, TimeUTC: utc}
+		w := NewWriter("null", path, "0600", &cfg, nil)
+
+		rw, ok := w.(rotatableWriter)
+		if !ok {
+			t.Fatalf("writer type = %T, want rotatableWriter", w)
+		}
+		if got := rw.Logger.LocalTime; got != !utc {
+			t.Errorf("TimeUTC=%v -> lumberjack.LocalTime=%v", utc, got)
+		}
 	}
 }

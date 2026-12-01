@@ -48,7 +48,7 @@ func lookupEnv(name string) (string, bool) {
 //	LOG_SUM_CHAIN   (bool)
 //	LOG_SUM_ALONE   (bool)
 //	LOG_TIME        (bool)
-//	LOG_TIME_LOCAL  (bool)
+//	LOG_TIME_UTC    (bool: UTC, по умолчанию локальное время)
 //	LOG_TIME_MICRO  (bool)
 //	LOG_TIME_FORMAT (string: "default", "lab", "15.04.05"...)
 //	LOG_SRC         (bool)
@@ -61,7 +61,7 @@ func lookupEnv(name string) (string, bool) {
 //	LOG_ROTATE_MAX_SIZE    (int: мегабайт)
 //	LOG_ROTATE_MAX_AGE     (int: суток)
 //	LOG_ROTATE_MAX_BACKUPS (int: число файлов)
-//	LOG_ROTATE_LOCAL_TIME  (bool)
+//	LOG_ROTATE_TIME_UTC    (bool: UTC в именах, по умолчанию локальное)
 //	LOG_ROTATE_COMPRESS    (bool)
 //
 // Для получения bool значений используется функция StringToBool(),
@@ -123,8 +123,8 @@ func Env(cfg *Config, prefix ...string) {
 	if v, ok := lookupEnv(p + "TIME"); ok {
 		cfg.TimeOff = !StringToBool(v)
 	}
-	if v, ok := lookupEnv(p + "TIME_LOCAL"); ok {
-		cfg.TimeLocal = StringToBool(v)
+	if v, ok := lookupEnv(p + "TIME_UTC"); ok {
+		cfg.TimeUTC = StringToBool(v)
 	}
 	if v, ok := lookupEnv(p + "TIME_MICRO"); ok {
 		cfg.TimeMicro = StringToBool(v)
@@ -172,8 +172,8 @@ func Env(cfg *Config, prefix ...string) {
 	if v, ok := lookupEnv(p + "ROTATE_MAX_BACKUPS"); ok {
 		cfg.Rotate.MaxBackups = StringToInt(v)
 	}
-	if v, ok := lookupEnv(p + "ROTATE_LOCAL_TIME"); ok {
-		cfg.Rotate.LocalTime = StringToBool(v)
+	if v, ok := lookupEnv(p + "ROTATE_TIME_UTC"); ok {
+		cfg.Rotate.TimeUTC = StringToBool(v)
 	}
 	if v, ok := lookupEnv(p + "ROTATE_COMPRESS"); ok {
 		cfg.Rotate.Compress = StringToBool(v)

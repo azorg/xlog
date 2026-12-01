@@ -38,10 +38,10 @@ func TestHandlerFormats(t *testing.T) {
 	}
 	configs := []Config{
 		{Format: "json", Src: true, SrcPkg: true, SrcFunc: true, SrcExt: true,
-			TimeOff: false, TimeLocal: true, TimeMicro: true, LevelOff: false},
+			TimeOff: false, TimeUTC: false, TimeMicro: true, LevelOff: false},
 		{Format: "text", Src: true, TimeOff: true},
 		{Format: "tint", Src: true, TimeOff: false, TimeMicro: true},
-		{Format: "json", Src: true, TimeLocal: false, SrcFields: &Fields{
+		{Format: "json", Src: true, TimeUTC: true, SrcFields: &Fields{
 			"custom": "v", "nil": nil, "empty": ""},
 		},
 	}
