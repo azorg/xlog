@@ -17,6 +17,7 @@ import (
 // окружения означает "не задано" и не должна менять Config (контракт Env,
 // SPEC C5). Регресс: раньше LOG_SRC="" выключал источник.
 // spec: C5
+// origin: bugs/0001
 func Test_Env_EmptyValueDoesNotOverride(t *testing.T) {
 	t.Setenv("XLT_LEVEL", "")
 	t.Setenv("XLT_SRC", "   ")
