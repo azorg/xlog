@@ -18,7 +18,7 @@ GCFLAGS=
 COVER_FILE := test-cover.out
 COVER_HTML := test-cover.html
 
-.PHONY: all generate fmt simplify vet test test-race cover clean distclean doc
+.PHONY: all generate fmt simplify vet test test-race cover clean distclean doc check gates fmt-check
 
 all: fmt generate simplify vet doc xlogscan #test
 
@@ -37,6 +37,14 @@ simplify:
 
 vet:
 	go vet ./...
+
+# check/gates - единый локальный гейт без перезаписи исходников.
+check: fmt-check vet test
+
+gates: check
+
+fmt-check:
+	@test -z "$$(gofmt -l .)" || { echo "gofmt needed:"; gofmt -l .; exit 1; }
 
 # test - прогон unit-тестов с отчётом о покрытии по ВСЕМ пакетам модуля.
 # Печатает покрытие каждого пакета и итоговое, html-отчёт - в $(COVER_HTML).
