@@ -16,6 +16,7 @@ type csValuer struct{}
 func (csValuer) LogValue() slog.Value { return slog.StringValue("v") }
 
 // TestChecksumKinds проверяет ChecksumAttrSlog для всех Kind.
+// spec: K1
 func TestChecksumKinds(t *testing.T) {
 	vals := []slog.Value{
 		slog.StringValue("s"),
@@ -35,6 +36,7 @@ func TestChecksumKinds(t *testing.T) {
 }
 
 // TestChecksumAttr проверяет ChecksumAttr для разных типов.
+// spec: K2
 func TestChecksumAttr(t *testing.T) {
 	type st struct{ A int }
 	values := []any{
@@ -48,6 +50,7 @@ func TestChecksumAttr(t *testing.T) {
 }
 
 // TestChecksumRecords проверяет Simple/Full/Checksum.
+// spec: K3
 func TestChecksumRecords(t *testing.T) {
 	r := slog.NewRecord(time.Now(), slog.LevelInfo, "msg", 0)
 	r.Add("k", "v", "n", 1)

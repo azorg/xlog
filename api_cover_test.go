@@ -18,6 +18,7 @@ func (coverValuer) LogValue() slog.Value {
 }
 
 // TestLoggerLevels проверяет все методы уровней.
+// spec: A9, L1
 func TestLoggerLevels(t *testing.T) {
 	log := Default()
 	log.SetLevel(LevelFlood)
@@ -63,6 +64,7 @@ func callLoggerMethod(t *testing.T, m reflect.Value, ctx context.Context, name s
 }
 
 // TestGlobalLevels проверяет глобальные функции уровней.
+// spec: A9
 func TestGlobalLevels(t *testing.T) {
 	saved := Current()
 	defer SetDefault(saved)
@@ -155,6 +157,7 @@ func callGlobal(t *testing.T, v reflect.Value, ctx context.Context, name string)
 }
 
 // TestAPIMisc проверяет With/Log/Logf/LogAttrs/WithLogValuer/WithMiddleware.
+// spec: A5, A6, A7
 func TestAPIMisc(t *testing.T) {
 	log := Default()
 	ctx := context.Background()

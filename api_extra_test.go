@@ -12,6 +12,7 @@ import (
 )
 
 // Test_DefaultConfig_Values - значения по умолчанию соответствуют SPEC C2.
+// spec: C2
 func Test_DefaultConfig_Values(t *testing.T) {
 	cfg := DefaultConfig()
 
@@ -44,6 +45,7 @@ func Test_DefaultConfig_Values(t *testing.T) {
 }
 
 // Test_OriginalConfig - конфигурация "как у slog по умолчанию".
+// spec: C3
 func Test_OriginalConfig(t *testing.T) {
 	cfg := OriginalConfig()
 
@@ -60,6 +62,7 @@ func Test_OriginalConfig(t *testing.T) {
 
 // Test_SetupOriginalConfig - SetupOriginalConfig применяет конфигурацию к
 // глобальному логгеру и возвращает её.
+// spec: A4
 func Test_SetupOriginalConfig(t *testing.T) {
 	prev := Current()
 	prevSlog := slog.Default()
@@ -80,6 +83,7 @@ func Test_SetupOriginalConfig(t *testing.T) {
 
 // Test_NewLog_WritesToFile - мост к стандартному log пишет через
 // настроенный writer.
+// spec: A3
 func Test_NewLog_WritesToFile(t *testing.T) {
 	path := t.TempDir() + "/std.log"
 	cfg := Config{Level: "info", Pipe: "null", File: path, Format: "logfmt"}
@@ -94,6 +98,7 @@ func Test_NewLog_WritesToFile(t *testing.T) {
 }
 
 // Test_NewStdHandler - стандартный хендлер создаётся и управляет уровнем.
+// spec: H1
 func Test_NewStdHandler(t *testing.T) {
 	cfg := Config{Level: "crit", Format: "default"}
 	h, level := NewStdHandler(cfg)
@@ -107,6 +112,7 @@ func Test_NewStdHandler(t *testing.T) {
 }
 
 // Test_FromSlog_Slog - конверсия slog -> xlog -> slog без потери вывода.
+// spec: A8
 func Test_FromSlog_Slog(t *testing.T) {
 	var buf bytes.Buffer
 	slogger := slog.New(slog.NewTextHandler(&buf, nil))
@@ -123,6 +129,7 @@ func Test_FromSlog_Slog(t *testing.T) {
 }
 
 // Test_NewNop_Discards - nop-логгер ничего не пишет и никого не пропускает.
+// spec: A7
 func Test_NewNop_Discards(t *testing.T) {
 	log := NewNop()
 
@@ -136,6 +143,7 @@ func Test_NewNop_Discards(t *testing.T) {
 }
 
 // Test_Helpers - пустые/неинтересные значения не создают атрибутов.
+// spec: A12
 func Test_Helpers(t *testing.T) {
 	if a := Err(nil); a.Key != "" {
 		t.Errorf("Err(nil) = %v, want empty attr", a)
@@ -161,6 +169,7 @@ func Test_Helpers(t *testing.T) {
 }
 
 // Test_NewLineWriter - писатель в канал завершает строки "\r\n".
+// spec: W3
 func Test_NewLineWriter(t *testing.T) {
 	var buf bytes.Buffer
 	w := NewLineWriter(&buf)
@@ -174,6 +183,7 @@ func Test_NewLineWriter(t *testing.T) {
 }
 
 // Test_NewMultiWriter - набор приёмников получает одну и ту же запись.
+// spec: W2
 func Test_NewMultiWriter(t *testing.T) {
 	var a, b bytes.Buffer
 	mw := NewMultiWriter()
@@ -190,6 +200,7 @@ func Test_NewMultiWriter(t *testing.T) {
 
 // Test_NewIdHandler_IdAndSum - идентификатор и контрольная сумма попадают
 // в запись, а xlogscan-формат остаётся разбираемым.
+// spec: K1
 func Test_NewIdHandler_IdAndSum(t *testing.T) {
 	var buf bytes.Buffer
 	cfg := Config{
@@ -216,6 +227,7 @@ func Test_NewIdHandler_IdAndSum(t *testing.T) {
 
 // Test_NewMiddlewareNoPasswd_HidesSecret - значения "секретных" ключей
 // скрываются до вывода (SPEC B2).
+// spec: R2
 func Test_NewMiddlewareNoPasswd_HidesSecret(t *testing.T) {
 	var buf bytes.Buffer
 	cfg := Config{Level: "info", Format: "logfmt", ColorOff: true}
@@ -234,6 +246,7 @@ func Test_NewMiddlewareNoPasswd_HidesSecret(t *testing.T) {
 
 // Test_NewMiddlewareNoPasswd_CustomKeys - явный список ключей (регистр не
 // важен) и значения других типов не ломают запись.
+// spec: R2
 func Test_NewMiddlewareNoPasswd_CustomKeys(t *testing.T) {
 	var buf bytes.Buffer
 	cfg := Config{Level: "info", Format: "logfmt", ColorOff: true}
@@ -251,6 +264,7 @@ func Test_NewMiddlewareNoPasswd_CustomKeys(t *testing.T) {
 }
 
 // Test_Sprint_Types - Sprint выводит структуры/время/Stringer читаемо.
+// spec: A13
 func Test_Sprint_Types(t *testing.T) {
 	type item struct {
 		Name string `json:"name"`
@@ -272,6 +286,7 @@ func Test_Sprint_Types(t *testing.T) {
 }
 
 // Test_Version_MatchesFile - Version() совпадает с VERSION.txt.
+// spec: A15
 func Test_Version_MatchesFile(t *testing.T) {
 	got := Version()
 	want := strings.TrimSpace(readFile(t, "VERSION.txt"))

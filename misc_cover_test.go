@@ -14,6 +14,7 @@ type errWriter struct{}
 func (errWriter) Write([]byte) (int, error) { return 0, errors.New("write failed") }
 
 // TestStringToNumbers проверяет разбор строк.
+// spec: A12
 func TestStringToNumbers(t *testing.T) {
 	for _, s := range []string{"true", "on", "YES", "1", "42", " 2 "} {
 		if !StringToBool(s) {
@@ -34,6 +35,7 @@ func TestStringToNumbers(t *testing.T) {
 }
 
 // TestHelpers проверяет обёртки slog.Attr.
+// spec: A12
 func TestHelpers(t *testing.T) {
 	if Err(nil).Key != "" {
 		t.Fatal("Err(nil) is not empty")
@@ -56,6 +58,7 @@ func TestHelpers(t *testing.T) {
 }
 
 // TestMultiWriter проверяет запись в несколько writer'ов.
+// spec: W2
 func TestMultiWriter(t *testing.T) {
 	var a, b bytes.Buffer
 	mw := NewMultiWriter()
@@ -75,6 +78,7 @@ func TestMultiWriter(t *testing.T) {
 }
 
 // TestBuffer проверяет буфер логирования.
+// spec: W3
 func TestBuffer(t *testing.T) {
 	b := newBuffer()
 	if b.Write([]byte("ab")) != 2 {

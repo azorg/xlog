@@ -15,6 +15,7 @@ import (
 )
 
 // TestFields проверяет Args/Attrs/Value и Value().
+// spec: R1
 func TestFieldsMore(t *testing.T) {
 	fields := Fields{"b": 2, "a": "x", "nil": nil, "": 1}
 	args := fields.Args()
@@ -50,6 +51,7 @@ func TestFieldsMore(t *testing.T) {
 }
 
 // TestWithFields проверяет обогащение логгера полями.
+// spec: R1
 func TestWithFieldsMore(t *testing.T) {
 	var buf bytes.Buffer
 	log := NewWithWriter(Config{Format: "text"}, &buf)
@@ -69,6 +71,7 @@ func TestWithFieldsMore(t *testing.T) {
 }
 
 // TestMiddlewareExamples проверяет примеры middleware.
+// spec: R3
 func TestMiddlewareExamples(t *testing.T) {
 	var buf bytes.Buffer
 	log := NewWithWriter(Config{Format: "text"}, &buf)

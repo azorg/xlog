@@ -16,6 +16,7 @@ import (
 // Test_Env_EmptyValueDoesNotOverride - пустая (или из пробелов) переменная
 // окружения означает "не задано" и не должна менять Config (контракт Env,
 // SPEC C5). Регресс: раньше LOG_SRC="" выключал источник.
+// spec: C5
 func Test_Env_EmptyValueDoesNotOverride(t *testing.T) {
 	t.Setenv("XLT_LEVEL", "")
 	t.Setenv("XLT_SRC", "   ")
@@ -40,6 +41,7 @@ func Test_Env_EmptyValueDoesNotOverride(t *testing.T) {
 }
 
 // Test_Env_NonEmptyValueOverrides - непустая переменная перекрывает Config.
+// spec: C5
 func Test_Env_NonEmptyValueOverrides(t *testing.T) {
 	t.Setenv("XLT_LEVEL", "warn")
 	t.Setenv("XLT_SRC", "off")
@@ -57,6 +59,7 @@ func Test_Env_NonEmptyValueOverrides(t *testing.T) {
 
 // Test_Env_TimeOffKeepsTimeFormat - LOG_TIME=off не должен затирать
 // отдельно заданный формат времени: источники независимы (SPEC C9).
+// spec: C9
 func Test_Env_TimeOffKeepsTimeFormat(t *testing.T) {
 	t.Setenv("XLT_TIME", "off")
 	t.Setenv("XLT_TIME_FORMAT", "RFC3339Micro")
@@ -75,6 +78,7 @@ func Test_Env_TimeOffKeepsTimeFormat(t *testing.T) {
 // Test_NewHandler_TimeOffWinsOverTimeFormat - time-off имеет приоритет над
 // time-format: метка времени не должна появляться в tinted-выводе.
 // Регресс: раньше при заданном TimeFormat код сбрасывал TimeOff.
+// spec: C9
 func Test_NewHandler_TimeOffWinsOverTimeFormat(t *testing.T) {
 	var buf bytes.Buffer
 	cfg := Config{
@@ -98,6 +102,7 @@ func Test_NewHandler_TimeOffWinsOverTimeFormat(t *testing.T) {
 
 // Test_NewHandler_TimeFormatApplied - при TimeOff=false заданный формат
 // действительно применяется.
+// spec: C9
 func Test_NewHandler_TimeFormatApplied(t *testing.T) {
 	var buf bytes.Buffer
 	cfg := Config{
@@ -122,6 +127,7 @@ func Test_NewHandler_TimeFormatApplied(t *testing.T) {
 
 // Test_RateLimit_DefaultFlushPeriodMatchesConfig - константа умолчания и
 // DefaultConfig не должны расходиться (SPEC C2, R3).
+// spec: R4
 func Test_RateLimit_DefaultFlushPeriodMatchesConfig(t *testing.T) {
 	cfg := DefaultConfig()
 
@@ -144,6 +150,7 @@ func Test_RateLimit_DefaultFlushPeriodMatchesConfig(t *testing.T) {
 
 // Test_RateLimit_TopicsCapped - число топиков ограничено; сверх лимита
 // сообщение выводится без группировки (защита от роста памяти, SPEC P5/B).
+// spec: R4
 func Test_RateLimit_TopicsCapped(t *testing.T) {
 	rl := newRateLimit(RateLimitConfig{
 		MaxNum:        2,
@@ -180,6 +187,7 @@ func Test_RateLimit_TopicsCapped(t *testing.T) {
 
 // Test_SetDefault_NilIgnored - SetDefault(nil) не должен приводить к
 // панике Current()/логирования (SPEC A5).
+// spec: A5
 func Test_SetDefault_NilIgnored(t *testing.T) {
 	prev := Current()
 	t.Cleanup(func() { SetDefault(prev) })
@@ -194,6 +202,7 @@ func Test_SetDefault_NilIgnored(t *testing.T) {
 
 // Test_DiagWriter_UsedForBadFileMode - диагностика библиотеки идёт в
 // DiagWriter (по умолчанию os.Stderr), а не жёстко в консоль (SPEC B7).
+// spec: C3
 func Test_DiagWriter_UsedForBadFileMode(t *testing.T) {
 	var buf bytes.Buffer
 	prev := DiagWriter
@@ -210,6 +219,7 @@ func Test_DiagWriter_UsedForBadFileMode(t *testing.T) {
 
 // Test_Tint_InvalidUTF8NotTruncated - невалидный UTF-8 в значении не
 // обрезает остаток строки (SPEC H6).
+// spec: H2
 func Test_Tint_InvalidUTF8NotTruncated(t *testing.T) {
 	var buf bytes.Buffer
 	cfg := Config{Level: "info", Format: "tint", ColorOff: true}
@@ -224,6 +234,7 @@ func Test_Tint_InvalidUTF8NotTruncated(t *testing.T) {
 
 // Test_Middleware_OrderAndEfficiency - middleware выполняются в порядке
 // добавления, и цепочка собирается один раз (не на каждую запись).
+// spec: R3
 func Test_Middleware_OrderAndEfficiency(t *testing.T) {
 	var order []string
 
@@ -248,6 +259,7 @@ func Test_Middleware_OrderAndEfficiency(t *testing.T) {
 
 // Test_Logger_Rotate_NotRotatable - ротация не-ротируемого логгера даёт
 // ErrNotRotatable, а не панику.
+// spec: W4
 func Test_Logger_Rotate_NotRotatable(t *testing.T) {
 	log := NewNop()
 
@@ -262,6 +274,7 @@ func Test_Logger_Rotate_NotRotatable(t *testing.T) {
 // Test_NewHandler_TimeUTC_Mapping - TimeUTC=false (умолчание) означает
 // локальное время, TimeUTC=true - UTC; перепутанная инверсия недопустима
 // (SPEC C9, решение 19.5).
+// spec: C9
 func Test_NewHandler_TimeUTC_Mapping(t *testing.T) {
 	for _, utc := range []bool{false, true} {
 		cfg := Config{
@@ -289,6 +302,7 @@ func Test_NewHandler_TimeUTC_Mapping(t *testing.T) {
 
 // Test_NewWriter_RotateTimeUTC - RotateConfig.TimeUTC=false (умолчание)
 // даёт локальное время в именах ротируемых файлов (lumberjack LocalTime=true).
+// spec: C9
 func Test_NewWriter_RotateTimeUTC(t *testing.T) {
 	path := t.TempDir() + "/app.log"
 

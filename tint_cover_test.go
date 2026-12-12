@@ -19,6 +19,7 @@ type tintValuer struct{}
 func (tintValuer) LogValue() slog.Value { return slog.StringValue("valuer") }
 
 // TestTintHandler проверяет форматирование и атрибуты tint-хендлера.
+// spec: H2
 func TestTintHandler(t *testing.T) {
 	var buf bytes.Buffer
 	opts := &TintOptions{
@@ -69,6 +70,7 @@ func TestTintHandler(t *testing.T) {
 }
 
 // TestTintNoColor проверяет отключение цвета/уровня/расширения.
+// spec: H3
 func TestTintNoColor(t *testing.T) {
 	var buf bytes.Buffer
 	h := NewTintHandler(&buf, &TintOptions{

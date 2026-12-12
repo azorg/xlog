@@ -1,3 +1,14 @@
+2026.12.12 [Сб] (модель AI-ассистент, pi) <AI/pi>
+ * ЗАКРЫТО (TD-001..007, пилот ai-rnd): приложения SPEC-A..G; снимок API
+   как гейт (scripts/api-snapshot.sh, make api-check в check, D-02,
+   CR-0001); теги // spec: в ключевых тестах + scripts/trace.sh и
+   doc/ai/index/TRACE.txt (trace-check); Makefile PRJ без /v3
+   (CR-0002); IDEA, R/S/N/H, реестры. TD-009 передан в план 0001.
+ * ПРОВЕРЕНО: make check (fmt/vet/test/api-check/trace-check), покрытие
+   87.0%, make xlogscan.
+ * ДОКУМЕНТИРОВАНО: CHANGE-CONTROL (CR-0001/0002), DECISIONS D-02,
+   SPEC-H §4, STATE, TECH-DEBT (открытого долга нет).
+
 2026.12.01 [Вт] (модель AI-ассистент, pi) <AI/pi>
  * РЕШЕНО (Автор): модуль без суффикса версии - github.com/azorg/xlog
    ("просто import "github.com/azorg/xlog"" в cnet/cterm/legacy-project).

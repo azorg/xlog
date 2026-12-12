@@ -25,6 +25,7 @@ func baseRecord(t *testing.T) map[string]any {
 }
 
 // TestChecksumVerifyFull проверяет полную проверку записи.
+// spec: K4
 func TestChecksumVerifyFull(t *testing.T) {
 	rec := baseRecord(t)
 	res, err := ChecksumVerify(true, rec)
@@ -65,6 +66,7 @@ func TestChecksumVerifyFull(t *testing.T) {
 }
 
 // TestChecksumVerifyFullErrors проверяет ошибки полной проверки.
+// spec: K4
 func TestChecksumVerifyFullErrors(t *testing.T) {
 	cases := []map[string]any{
 		{IdKey: "not-uuid"},
@@ -81,6 +83,7 @@ func TestChecksumVerifyFullErrors(t *testing.T) {
 }
 
 // TestChecksumVerifySimple проверяет упрощённую проверку.
+// spec: K5
 func TestChecksumVerifySimple(t *testing.T) {
 	rec := baseRecord(t)
 	res, err := ChecksumVerify(false, rec)
@@ -105,6 +108,7 @@ func TestChecksumVerifySimple(t *testing.T) {
 }
 
 // TestChecksumVerifySimpleErrors проверяет ошибки упрощённой проверки.
+// spec: K5
 func TestChecksumVerifySimpleErrors(t *testing.T) {
 	cases := []map[string]any{
 		{TimeKey: "bad", IdKey: uuid.NewV7().String()},

@@ -1,7 +1,7 @@
 xlog                                    СНИМОК КОНТРАКТОВ (СГЕНЕРИРОВАНО)
 SPEC-contracts.snapshot                 Дата: 2026-12-12
-Ревизия: 17a2dbd  Инструмент: go doc -all
-DO NOT EDIT: обновлять командой из SPEC-H-traceability/README.
+Ревизия: bc9d774  Инструмент: go doc -all
+DO NOT EDIT: обновлять scripts/api-snapshot.sh --write.
 Примечание: включает doc-текст; AST-снимок полей - TD-002.
 
 ================================================================

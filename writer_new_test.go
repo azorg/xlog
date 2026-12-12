@@ -11,6 +11,7 @@ import (
 )
 
 // TestNewWriterVariants проверяет все 12 реализаций Writer.
+// spec: W1
 func TestNewWriterVariants(t *testing.T) {
 	dir := t.TempDir()
 	var custom bytes.Buffer
@@ -50,6 +51,7 @@ func TestNewWriterVariants(t *testing.T) {
 }
 
 // TestNewWriterBadPaths проверяет откат при недоступных путях.
+// spec: W5
 func TestNewWriterBadPaths(t *testing.T) {
 	// Каталог вместо файла: OpenFile завершится ошибкой.
 	dir := t.TempDir()

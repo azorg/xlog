@@ -14,6 +14,7 @@ import (
 // Тесты: ParseLevel — парсинг уровней из строки
 // ============================================================================
 
+// spec: A14, L6
 func TestParseLevel_TagNames_CaseInsensitive(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -52,6 +53,7 @@ func TestParseLevel_TagNames_CaseInsensitive(t *testing.T) {
 	}
 }
 
+// spec: A14, L7
 func TestParseLevel_NumericStrings(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -84,6 +86,7 @@ func TestParseLevel_NumericStrings(t *testing.T) {
 	}
 }
 
+// spec: A14, L6
 func TestParseLevel_Offset_Plus(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -111,6 +114,7 @@ func TestParseLevel_Offset_Plus(t *testing.T) {
 	}
 }
 
+// spec: A14, L6
 func TestParseLevel_Offset_Minus(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -138,6 +142,7 @@ func TestParseLevel_Offset_Minus(t *testing.T) {
 	}
 }
 
+// spec: A14, L6
 func TestParseLevel_WhitespaceAndEdgeCases(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -175,6 +180,7 @@ func TestParseLevel_WhitespaceAndEdgeCases(t *testing.T) {
 	}
 }
 
+// spec: A14, L6
 func TestParseLevel_DefaultFallback(t *testing.T) {
 
 	// Неизвестные значения должны возвращать DefaultLevel (LevelInfo)
@@ -200,6 +206,7 @@ func TestParseLevel_DefaultFallback(t *testing.T) {
 // Тесты: Level.String() — форматирование уровня в строку
 // ============================================================================
 
+// spec: L2
 func TestLevelString_ExactMatches(t *testing.T) {
 	tests := []struct {
 		level    slog.Level
@@ -234,6 +241,7 @@ func TestLevelString_ExactMatches(t *testing.T) {
 	}
 }
 
+// spec: L2
 func TestLevelString_WithOffsets(t *testing.T) {
 	tests := []struct {
 		level    slog.Level
@@ -281,6 +289,7 @@ func TestLevelString_WithOffsets(t *testing.T) {
 	}
 }
 
+// spec: L2
 func TestLevelString_VsStandardSlog(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -364,6 +373,7 @@ func TestLevelString_VsStandardSlog(t *testing.T) {
 // Тесты: Level как slog.Leveler
 // ============================================================================
 
+// spec: L1
 func TestLevel_Leveler_Interface(t *testing.T) {
 
 	// Проверка, что *Level реализует slog.Leveler
@@ -382,6 +392,7 @@ func TestLevel_Leveler_Interface(t *testing.T) {
 	}
 }
 
+// spec: L1
 func TestLevel_Comparison(t *testing.T) {
 
 	// Level основан на slog.Level (int64), поэтому поддерживаются сравнения
@@ -421,6 +432,7 @@ func TestLevel_Comparison(t *testing.T) {
 // Тесты: интеграция с slog.HandlerOptions
 // ============================================================================
 
+// spec: L1
 func TestLevel_WithSlogHandlerOptions(t *testing.T) {
 
 	// Level должен корректно работать с slog.HandlerOptions.Level
@@ -450,6 +462,7 @@ func TestLevel_WithSlogHandlerOptions(t *testing.T) {
 	}
 }
 
+// spec: L4
 func TestLevel_DynamicLevelVar(t *testing.T) {
 
 	// Тест динамического изменения уровня через slog.LevelVar совместимость

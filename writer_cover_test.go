@@ -16,6 +16,7 @@ import (
 )
 
 // TestWriters проверяет простые писатели.
+// spec: W1
 func TestWriters(t *testing.T) {
 	var buf bytes.Buffer
 	if n, err := (nullWriter{}).Write([]byte("x")); n != 1 || err != nil {
@@ -59,6 +60,7 @@ func TestWriters(t *testing.T) {
 }
 
 // TestRotatableWriters проверяет писатели с ротацией.
+// spec: W4
 func TestRotatableWriters(t *testing.T) {
 	dir := t.TempDir()
 	lj := &lumberjack.Logger{Filename: filepath.Join(dir, "x.log"), MaxSize: 1}
@@ -90,6 +92,7 @@ func TestRotatableWriters(t *testing.T) {
 }
 
 // TestLineAndLogWriter проверяет обёртки io.Writer.
+// spec: W3
 func TestLineAndLogWriter(t *testing.T) {
 	var buf bytes.Buffer
 	w := NewLineWriter(&buf)
@@ -115,6 +118,7 @@ func TestLineAndLogWriter(t *testing.T) {
 }
 
 // TestGetPipe проверяет выбор канала.
+// spec: W1
 func TestGetPipe(t *testing.T) {
 	if getPipe("stdout", false) == nil || getPipe("stderr", false) == nil {
 		t.Fatal("getPipe(stdout/stderr) = nil")

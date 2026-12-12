@@ -26,6 +26,7 @@ var lvls = []string{
 var logFlags = NewFlags("log-")
 
 // Тестирование рефлексии
+// spec: A13
 func TestReflect(t *testing.T) {
 	cfg := Config{
 		Level: "info",
@@ -46,6 +47,7 @@ func TestReflect(t *testing.T) {
 }
 
 // Тестирование логгера по умолчанию
+// spec: A6
 func TestDefault(t *testing.T) {
 	SetLevel(slog.Level(ParseLevelOr("trace", 0)))
 
@@ -64,6 +66,7 @@ func TestDefault(t *testing.T) {
 }
 
 // Самое простое применение
+// spec: A1
 func TestSimple(t *testing.T) {
 
 	// Заполнить структуру конфигурации
@@ -91,6 +94,7 @@ func TestSimple(t *testing.T) {
 }
 
 // Вывести в цикле все метки логирования
+// spec: L1
 func TestLevels(t *testing.T) {
 	fmt.Println("Color level labels:")
 	for _, lvl := range lvls {
@@ -106,6 +110,7 @@ func TestLevels(t *testing.T) {
 
 // Проверить вывод Logger'а по умолчанию,
 // но с обработкой переменных окружения
+// spec: C4
 func TestFullDefaultEnv(t *testing.T) {
 
 	// Структура конфигурации по умолчанию
@@ -145,6 +150,7 @@ func TestFullDefaultEnv(t *testing.T) {
 }
 
 // Проверка ещё...
+// spec: H1
 func TestYetAnother(t *testing.T) {
 
 	// Структура конфигурации по умолчанию
@@ -181,6 +187,7 @@ func TestYetAnother(t *testing.T) {
 }
 
 // Проверка ротации
+// spec: W4
 func TestRotate(t *testing.T) {
 	fmt.Println(">>> Test Rotate")
 
@@ -260,6 +267,7 @@ type LogContext struct {
 }
 
 // Пример журнала по черновику А.Мате
+// spec: H1
 func TestMate(t *testing.T) {
 
 	// Структура конфигурации по умолчанию
@@ -321,6 +329,7 @@ func TestMate(t *testing.T) {
 }
 
 // Проверка групп
+// spec: A11
 func TestGroup(t *testing.T) {
 
 	// Структура конфигурации по умолчанию
@@ -345,6 +354,7 @@ func TestGroup(t *testing.T) {
 }
 
 // Проверка middleware
+// spec: R3
 func TestMiddleware(t *testing.T) {
 	srcFields := Fields{
 		"app":    "test",
@@ -384,6 +394,7 @@ func TestMiddleware(t *testing.T) {
 }
 
 // Проверка Fields
+// spec: A11
 func TestFields(t *testing.T) {
 
 	// Настроить логгер(ы)
@@ -438,6 +449,7 @@ func TestFields(t *testing.T) {
 }
 
 // Проверка WithFields
+// spec: A11
 func TestWithFields(t *testing.T) {
 
 	// Настроить логгер(ы)
@@ -467,6 +479,7 @@ func TestWithFields(t *testing.T) {
 }
 
 // Проверка Fields #2
+// spec: A11
 func TestFields2(t *testing.T) {
 
 	// Настроить логгер
@@ -500,6 +513,7 @@ func TestFields2(t *testing.T) {
 }
 
 // Проверка "Multi Handler"
+// spec: H1
 func TestMultiHandler(t *testing.T) {
 
 	// Настройки журнала для вывода в JSON файл с ротацией
@@ -559,6 +573,7 @@ func TestMultiHandler(t *testing.T) {
 }
 
 // Проверка "Rate Limiter'а"
+// spec: R4
 func TestRateLimit(t *testing.T) {
 
 	// Настройки журнала
@@ -613,6 +628,7 @@ func TestRateLimit(t *testing.T) {
 	log.Notice("test rate limiter finish")
 }
 
+// spec: A13
 func TestToString(t *testing.T) {
 	fmt.Println("\n>>> Test convert net.TCPAddr to string")
 	cfg := Config{

@@ -28,6 +28,7 @@ type stringer struct{}
 func (stringer) String() string { return "str" }
 
 // TestHandlerFormats проверяет ReplaceAttr в текстовом/JSON/tint режимах.
+// spec: H1
 func TestHandlerFormats(t *testing.T) {
 	attrs := []any{
 		"complex", complex(1, 2), "bytes", []byte("b"),
@@ -57,6 +58,7 @@ func TestHandlerFormats(t *testing.T) {
 }
 
 // TestIdHandler проверяет дополнительные атрибуты IdHandler.
+// spec: K1
 func TestIdHandler(t *testing.T) {
 	var buf bytes.Buffer
 	base := slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug})

@@ -9,6 +9,7 @@ import (
 )
 
 // TestEnvConfig проверяет чтение всех переменных окружения.
+// spec: C4, E1
 func TestEnvConfig(t *testing.T) {
 	vars := map[string]string{
 		"LOG_LEVEL": "debug", "LOG_PIPE": "stderr", "LOG_FILE": "/tmp/x.log",
@@ -49,6 +50,7 @@ func TestEnvConfig(t *testing.T) {
 }
 
 // TestFlagsConfig проверяет разбор флагов логгера.
+// spec: C4, E2
 func TestFlagsConfig(t *testing.T) {
 	fs := flag.NewFlagSet("xlog", flag.ContinueOnError)
 	f := FlagSet(fs, "x")

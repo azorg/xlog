@@ -1,4 +1,4 @@
-PRJ = "github.com/azorg/xlog/v3"
+PRJ = github.com/azorg/xlog
 
 # Version, git hash
 VERSION_FILE := VERSION.txt
@@ -18,7 +18,7 @@ GCFLAGS=
 COVER_FILE := test-cover.out
 COVER_HTML := test-cover.html
 
-.PHONY: all generate fmt simplify vet test test-race cover clean distclean doc check gates fmt-check
+.PHONY: all generate fmt simplify vet test test-race cover clean distclean doc check gates fmt-check api-check api-write trace trace-check
 
 all: fmt generate simplify vet doc xlogscan #test
 
@@ -39,9 +39,21 @@ vet:
 	go vet ./...
 
 # check/gates - единый локальный гейт без перезаписи исходников.
-check: fmt-check vet test
+check: fmt-check vet test api-check trace-check
 
 gates: check
+
+api-check:
+	@bash scripts/api-snapshot.sh
+
+api-write:
+	@bash scripts/api-snapshot.sh --write
+
+trace:
+	@bash scripts/trace.sh --write
+
+trace-check:
+	@bash scripts/trace.sh
 
 fmt-check:
 	@test -z "$$(gofmt -l .)" || { echo "gofmt needed:"; gofmt -l .; exit 1; }
