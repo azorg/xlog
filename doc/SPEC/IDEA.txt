@@ -1,5 +1,5 @@
 xlog                                    ИДЕЯ (ИНФОРМАТИВНЫЙ ДОКУМЕНТ)
-IDEA.txt                                 Дата: 2026.12.12
+doc/SPEC/IDEA.txt                                 Дата: 2026.12.12
 Автор: собрано AI-ассистентом из SPEC/AGENTS/README; требует вычитки Автором
 Статус: ИНФОРМАТИВНЫЙ
 Основание: SPEC.txt §1, §3, §19; AGENTS.md; README.md; ChangeLog

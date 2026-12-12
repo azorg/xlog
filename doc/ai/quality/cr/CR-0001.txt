@@ -11,7 +11,7 @@ doc/ai/quality/cr/CR-0001.txt            Дата: 2026.12.12
 
 2.  Предлагаемое изменение
 
-    Сгенерировать SPEC-contracts.snapshot (go doc -all по 4 пакетам) и
+    Сгенерировать doc/SPEC/SPEC-contracts.snapshot (go doc -all по 4 пакетам) и
     проверять его в make check: расхождение = FAIL с просьбой
     `make api-write` после осознанного изменения API. Заголовок
     (дата/ревизия) в сравнение не входит.

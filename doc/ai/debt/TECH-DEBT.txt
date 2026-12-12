@@ -21,7 +21,7 @@ doc/ai/debt/TECH-DEBT.txt                Дата: 2026.12.12
             Статус: ЗАКРЫТО 2026-12-12. Ссылки: SPEC-A..G.
 
     TD-002  Нет снимка публичного API.
-            Решение: SPEC-contracts.snapshot + scripts/api-snapshot.sh;
+            Решение: doc/SPEC/SPEC-contracts.snapshot + scripts/api-snapshot.sh;
             make api-write обновляет, make api-check проверяет (в check).
             Статус: ЗАКРЫТО 2026-12-12. Ссылки: D-02, CR-0001.
             Остаток (не долг): AST-снимок полей/тегов - отдельная задача.
@@ -33,8 +33,8 @@ doc/ai/debt/TECH-DEBT.txt                Дата: 2026.12.12
             Остаток (метрика): полный охват всех ID - TRACE-COVERAGE.
 
     TD-004  IDEA отсутствовала.
-            Решение: IDEA.txt создан (информативный).
-            Статус: ЗАКРЫТО 2026-12-12. Ссылка: IDEA.txt.
+            Решение: doc/SPEC/IDEA.txt создан (информативный).
+            Статус: ЗАКРЫТО 2026-12-12. Ссылка: doc/SPEC/IDEA.txt.
 
     TD-005  Приложения R/S/N/H отсутствовали.
             Решение: SPEC-R-tools.txt, SPEC-S-certification.txt,

@@ -1,5 +1,5 @@
 xlog                                    СПЕЦИФИКАЦИЯ: БЕЗОПАСНОСТЬ
-SPEC-F-security.txt                      Дата: 2026.12.12
+doc/SPEC/SPEC-F-security.txt                      Дата: 2026.12.12
 Автор: AI-ассистент (pi)                 Статус: действует
 Ссылки: SPEC §16 (B); doc/ai/audit; SPEC-S-certification.txt
 

@@ -5,7 +5,7 @@ TODO.txt                                         Дата: 2026.12.01
 
 Назначение
 
-    Порядок задач библиотеки. Требования - SPEC.txt; подробные планы -
+    Порядок задач библиотеки. Требования - doc/SPEC/SPEC.txt; подробные планы -
     doc/ai/plans/, баг-отчёты - doc/ai/bugs/, аудит - doc/ai/audit/.
 
     Файл - ПОСТОЯННАЯ история: записи только добавляются и помечаются,
@@ -30,7 +30,7 @@ TODO.txt                                         Дата: 2026.12.01
              тестов, гигиена маркеров Go-файлов (2026.12.01).
 [x] XL-0005  Публикация линии v3 в github.com/azorg/xlog (2026.12.01):
              модуль /v3, единственная зависимость lumberjack, внутренний
-             crc16, AGENTS.md, doc/CODING-STANDARD.txt, SPEC.txt,
+             crc16, AGENTS.md, doc/CODING-STANDARD.txt, doc/SPEC/SPEC.txt,
              doc/ai/, этот файл.
 
 

@@ -1,7 +1,7 @@
 xlog                                    РЕШЕНИЯ (D-*)
 doc/ai/quality/DECISIONS.txt             Дата: 2026.12.12
 Автор: AI-ассистент (pi)                 Статус: действует
-Основание: SPEC.txt §19 (журнал решений), регламент ai-rnd
+Основание: doc/SPEC/SPEC.txt §19 (журнал решений), регламент ai-rnd
 
 1.  Назначение и правила
 
@@ -23,7 +23,7 @@ doc/ai/quality/DECISIONS.txt             Дата: 2026.12.12
           Источник: регламент ai-rnd, §4.7.
           Пересмотр: при изменении процесса ведения SPEC.
 
-    D-02  ПРИНЯТО 2026-12-12. Снимок публичного API (SPEC-contracts.snapshot)
+    D-02  ПРИНЯТО 2026-12-12. Снимок публичного API (doc/SPEC/SPEC-contracts.snapshot)
           проверяется в make check (make api-check); изменение API требует
           осознанного `make api-write` и ревью диффа. В снимок входит
           go doc (сигнатуры/типы/док); AST-снимок полей/тегов - отдельная
@@ -33,4 +33,4 @@ doc/ai/quality/DECISIONS.txt             Дата: 2026.12.12
 
 3.  Ссылки
 
-    SPEC.txt §19; AGENTS.md; doc/CODING-STANDARD.txt; CR-0001.
+    doc/SPEC/SPEC.txt §19; AGENTS.md; doc/CODING-STANDARD.txt; CR-0001.
