@@ -39,9 +39,13 @@ vet:
 	go vet ./...
 
 # check/gates - единый локальный гейт без перезаписи исходников.
-check: fmt-check vet test api-check trace-check readme-check
+check: fmt-check vet test api-check trace-check readme-check check-external
 
 gates: check
+
+# Реестр внешних модулей (REGULATION §2.10).
+check-external:
+	@./scripts/check-external.sh
 
 api-check:
 	@bash scripts/api-snapshot.sh
