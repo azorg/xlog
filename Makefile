@@ -39,11 +39,26 @@ vet:
 	go vet ./...
 
 # check/gates - единый локальный гейт без перезаписи исходников.
-check: fmt-check vet test api-check trace-check readme-check check-external
+check: fmt-check vet test api-check trace-check readme-check check-external sast-gate
 
 gates: check
 
 # Реестр внешних модулей (REGULATION §2.10).
+# Секреты и SAST с базой (REGULATION §6.4, §6.9).
+sast-gate:
+	@./scripts/sast-gate.sh
+
+sast-update:
+	@./scripts/sast-gate.sh --update
+
+# История метрик (REGULATION §10, append-only).
+metrics:
+	@./scripts/quality-metrics.sh
+
+# Релизные документы TXT/ODT/PDF (REGULATION §6.8).
+docs:
+	@./scripts/build-docs.sh $(ARGS)
+
 check-external:
 	@./scripts/check-external.sh
 

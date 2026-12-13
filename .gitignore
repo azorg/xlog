@@ -29,3 +29,6 @@ log/
 # Coverage и профили
 *.coverprofile
 profile.cov
+
+# релизные артефакты
+dist/

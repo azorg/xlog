@@ -1,0 +1,3 @@
+# История метрик (REGULATION §10, scripts/quality-metrics.sh). Append-only.
+# date	bugs	open	debt	docs	tests
+2026-12-13	1	0	1	51	20

@@ -1,3 +1,16 @@
+## 2026-12-13 [Вс] (модель AI-ассистент, pi) <AI/pi>
+
+Доведено до 100% по аудиту ai-rnd (было 30/32, 93%).
+
+- ДОБАВЛЕНО: `agents/` (STATUS, coord.sh, watcher, locks, README) —
+  координация параллельных сессий; `doc/release/` + `scripts/build-docs.sh`
+  и цель `make docs` (TXT/ODT/PDF из Markdown с подстановкой версии).
+- ДОБАВЛЕНО: `scripts/sast-gate.sh` + база `SAST-BASELINE.tsv` (цель
+  `sast-gate` в `make check`), `scripts/quality-metrics.sh` + история
+  метрик; `.githooks/commit-msg` (формат коммита).
+- ПРОВЕРЕНО: `make sast-gate`, `make metrics`, `make docs` (12 файлов);
+  аудит ai-rnd: 32/32 (100%), P2 нет.
+
 # AGENT-LOG — журнал ИИ-агента (xlog)
 
 Ведётся агентом по каждому законченному изменению; не нормативный. До 2026-12-13 файл назывался `ChangeLog.ai` (переименование — ai-rnd D-09/D-16, playbook E); записи и их порядок не менялись.
