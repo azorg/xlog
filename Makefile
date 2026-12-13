@@ -105,3 +105,12 @@ xlogscan: *.go cmd/xlogscan/*.go
 	@echo ">>> build $@"
 	@go build $(LDFLAGS) $(GCFLAGS) -o . $(PRJ)/cmd/xlogscan/
 
+MSG ?= chore(auto): автоматические/механические правки
+
+commit-local:
+	git add -A
+	git commit -m "$(MSG)"
+
+commit: commit-local
+	git push
+
