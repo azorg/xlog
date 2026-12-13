@@ -15,4 +15,4 @@
 
 ## Ссылки
 
-TODO.txt, doc/ai/STATE.txt, doc/SPEC/SPEC.txt, план 0001.
+TODO.md, doc/ai/STATE.md, doc/SPEC/SPEC.md, план 0001.
