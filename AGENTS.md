@@ -45,7 +45,7 @@ tint), `level.go`/`tintlevel.go` (уровни), `env.go` (`LOG_*`),
 - `TODO.md` — порядок работ по библиотеке.
 - `doc/ai/` — планы (`plans/`), баг-отчёты (`bugs/`), аудит
   (`audit/`), соглашения — `doc/ai/README.md`.
-- `README.md` (gomarkdoc) и `README.txt` (`go doc -all`) —
+- `README.md` (ai-rnd/tools/godocmd) и `README.txt` (`go doc -all`) —
   **генерируются**, руками не правятся.
 - `OVERVIEW.md`/`OVERVIEW.md`, `XLOG-JSON-FORMAT.md`, `xlog.env` —
   справочные документы, правятся руками.
@@ -187,4 +187,5 @@ tint), `level.go`/`tintlevel.go` (уровни), `env.go` (`LOG_*`),
    горячий путь).
 5. `AGENT-LOG.md` (пакет) и при выпуске — `VERSION.txt`/`CHANGELOG.md`.
 6. `doc/ai/` — план/баг/находка с разделом «Пакеты» и доказательством.
-7. Генерируемые файлы — только через `make doc`/`go generate`.
+7. Генерируемые файлы — только через `make doc`/`go generate`;
+   свежесть README — `make readme-check`.

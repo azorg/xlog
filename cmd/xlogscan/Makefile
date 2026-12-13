@@ -3,9 +3,7 @@
 #  - 2026.11.27: создан
 
 export GODEBUG = asyncpreemptoff=1
-GOMARKDOC ?= $(HOME)/go/bin/gomarkdoc
-
-.PHONY: all fmt simplify vet test doc clean
+.PHONY: all fmt simplify vet test doc readme readme-check clean
 
 all: fmt simplify vet test doc
 
@@ -23,17 +21,22 @@ test:
 	@go tool cover -html=test-cover.out -o test-cover.html
 	@rm -f test-cover.out
 
-# README.txt и README.md собираются из go doc (doc.go и комментариев).
-doc: README.txt README.md
+# README пакета генерируется из go doc (REGULATION §2.8):
+# README.md — ai-rnd/tools/godocmd, README.txt — go doc -all.
+AI_RND  ?= $(HOME)/work/ai-rnd
+GODOCMD ?= $(AI_RND)/bin/godocmd
 
-README.txt: *.go
-	go doc -all > README.txt
+doc: readme
 
-README.md: *.go $(GOMARKDOC)
-	GOFLAGS= CGO_ENABLED=0 $(GOMARKDOC) -o README.md
+readme:
+	@test -x "$(GODOCMD)" || { echo "no $(GODOCMD): make -C $(AI_RND) godocmd"; exit 1; }
+	@"$(GODOCMD)" -o README.md
+	@go doc -all . > README.txt
 
-$(GOMARKDOC):
-	go install github.com/princjef/gomarkdoc/cmd/gomarkdoc@latest
+readme-check:
+	@test -x "$(GODOCMD)" || { echo "no $(GODOCMD): make -C $(AI_RND) godocmd"; exit 1; }
+	@"$(GODOCMD)" -o README.md -check
+	@go doc -all . | cmp -s - README.txt || { echo "README.txt устарел (make readme)"; exit 1; }
 
 clean:
 	rm -f README.txt README.md test-cover.out test-cover.html

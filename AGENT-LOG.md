@@ -3,6 +3,17 @@
 Ведётся агентом по каждому законченному изменению; не нормативный. До 2026-12-13 файл назывался `ChangeLog.ai` (переименование — ai-rnd D-09/D-16, playbook E); записи и их порядок не менялись.
 
 
+## 2026.12.13 [Вс] (модель AI-ассистент, pi) <AI/pi>
+
+- ПЕРЕВЕДЕНО (ai-rnd D-20): README.md пакетов генерируется
+  ai-rnd/tools/godocmd вместо gomarkdoc (4 файла были его: корень,
+  logx, signal, cmd/xlogscan); у crc16 README не было — созданы
+  README.md и README.txt. Makefile (корень и пакетные) — цели `readme`
+  и `readme-check`, `readme-check` входит в `make check`; исключения и
+  режим ссылок — `godocmd.conf` (`@links relative`).
+- ДОКУМЕНТЫ: AGENTS, `doc/SPEC/SPEC-R-tools.md` (утилита gomarkdoc →
+  godocmd, раздел «Документация»).
+
 ## 2026.12.12 [Сб] (модель AI-ассистент, pi) <AI/pi>
 
 - ЗАКРЫТО (TD-001..007, пилот ai-rnd): приложения SPEC-A..G; снимок API

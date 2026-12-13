@@ -18,7 +18,7 @@ GCFLAGS=
 COVER_FILE := test-cover.out
 COVER_HTML := test-cover.html
 
-.PHONY: all generate fmt simplify vet test test-race cover clean distclean doc check gates fmt-check api-check api-write trace trace-check
+.PHONY: all generate fmt simplify vet test test-race cover clean distclean doc readme readme-check check gates fmt-check api-check api-write trace trace-check
 
 all: fmt generate simplify vet doc xlogscan #test
 
@@ -39,7 +39,7 @@ vet:
 	go vet ./...
 
 # check/gates - единый локальный гейт без перезаписи исходников.
-check: fmt-check vet test api-check trace-check
+check: fmt-check vet test api-check trace-check readme-check
 
 gates: check
 
@@ -90,16 +90,25 @@ clean:
 #	@echo ">>> prepare private ssh access"
 #	@git config --global url."git@$(GIT_REPO):".insteadOf "https://$(GIT_REPO)/"
 
-doc: README.txt README.md
+# Пакетная документация: README.md и README.txt генерируются из go doc
+# (REGULATION §2.8). README.md — ai-rnd/tools/godocmd (gomarkdoc выведен),
+# README.txt — go doc -all (tools/readme-txt.sh). Исключения/флаги —
+# godocmd.conf; свежесть обоих файлов проверяет readme-check.
+AI_RND  ?= $(HOME)/work/ai-rnd
+GODOCMD ?= $(AI_RND)/bin/godocmd
+READMES ?= $(AI_RND)/tools/readme-txt.sh
 
-README.txt: *.go
-	go doc -all > README.txt
+doc: readme
 
-README.md: *.go ~/go/bin/gomarkdoc
-	~/go/bin/gomarkdoc -o README.md
+readme:
+	@test -x "$(GODOCMD)" || { echo "no $(GODOCMD): make -C $(AI_RND) godocmd"; exit 1; }
+	@$(GODOCMD) -all -outdir . -links relative
+	@bash "$(READMES)" .
 
-~/go/bin/gomarkdoc:
-	go install github.com/princjef/gomarkdoc/cmd/gomarkdoc@latest
+readme-check:
+	@test -x "$(GODOCMD)" || { echo "no $(GODOCMD): make -C $(AI_RND) godocmd"; exit 1; }
+	@$(GODOCMD) -all -outdir . -links relative -check
+	@bash "$(READMES)" --check .
 
 xlogscan: *.go cmd/xlogscan/*.go
 	@echo ">>> build $@"

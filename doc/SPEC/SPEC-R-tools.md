@@ -26,7 +26,7 @@
 | make | 4.3 | да | make --version | FAIL |
 | go | 1.27 | да | go version | FAIL |
 | go tool cover | с Go | да | go tool cover -h | FAIL (make test) |
-| gomarkdoc | 0.9 | optional | command -v gomarkdoc | SKIP (make doc) |
+| godocmd | ai-rnd | да | `make readme-check` | FAIL (make doc) |
 | golangci-lint | 1.60 | optional | golangci-lint --version | SKIP |
 | staticcheck | 0.5 | optional | staticcheck -version | SKIP |
 
@@ -34,6 +34,8 @@
 
 ```
     make all        fmt + generate + simplify + vet + doc + xlogscan
+    make readme     README.md (godocmd) + README.txt (go doc -all)
+    make readme-check  гейт свежести README; входит в make check
     make test       go test ./... + покрытие + html
     make test-race  go test -race ./...
     make cover      покрытие по готовому профилю
@@ -42,7 +44,9 @@
 
 ## 4. Документация
 
-README.txt - go doc -all; README.md - gomarkdoc (DO NOT EDIT). Источник - go-doc комментарии; руками не править.
+README.txt - go doc -all; README.md - ai-rnd/tools/godocmd (маркер DO NOT EDIT).
+Источник - go-doc комментарии; руками не править; исключения - godocmd.conf.
+Свежесть обоих файлов проверяет `make readme-check` (входит в `make check`).
 
 ## 5. Зависимости
 
