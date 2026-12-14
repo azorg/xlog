@@ -2,7 +2,7 @@
 
 | Поле | Значение |
 |---|---|
-| doc/SPEC/SPEC-G-test-basis.txt | Дата: 2026.12.12 |
+| doc/SPEC/SPEC-G-test-basis.md | Дата: 2026.12.12 |
 | Автор: AI-ассистент (pi) | Статус: действует |
 
 Ссылки: SPEC §14 (Q), §15 (P); SPEC-H

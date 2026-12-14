@@ -2,7 +2,7 @@
 
 | Поле | Значение |
 |---|---|
-| doc/SPEC/SPEC-A-architecture.txt | Дата: 2026.12.12 |
+| doc/SPEC/SPEC-A-architecture.md | Дата: 2026.12.12 |
 | Автор: AI-ассистент (pi) | Статус: действует |
 
 Ссылки: SPEC §1, §3; IDEA.md

@@ -2,10 +2,10 @@
 
 | Поле | Значение |
 |---|---|
-| doc/SPEC/SPEC-F-security.txt | Дата: 2026.12.12 |
+| doc/SPEC/SPEC-F-security.md | Дата: 2026.12.12 |
 | Автор: AI-ассистент (pi) | Статус: действует |
 
-Ссылки: SPEC §16 (B); doc/ai/audit; SPEC-S-certification.txt
+Ссылки: SPEC §16 (B); doc/ai/audit; SPEC-S-certification.md
 
 ## 1. Модель
 
@@ -25,4 +25,4 @@ xlog - библиотека журналирования, не СЗИ. КС (CRC
 
 ## 5. Аудит
 
-doc/ai/audit/0001.threat-model.txt, 0002.attack-surface.txt; находки - с ID, severity, доказательством, статусом.
+doc/ai/audit/0001.threat-model.md, 0002.attack-surface.md; находки - с ID, severity, доказательством, статусом.

@@ -2,7 +2,7 @@
 
 | Поле | Значение |
 |---|---|
-| doc/SPEC/SPEC-N-doc-tree.txt | Дата: 2026.12.12 |
+| doc/SPEC/SPEC-N-doc-tree.md | Дата: 2026.12.12 |
 | Автор: AI-ассистент (pi) | Статус: действует (v0.1) |
 
 ## 1. Принцип
@@ -17,7 +17,7 @@
     AGENTS.md           правила работы агента (операционные)
     doc/CODING-STANDARD.md  стандарт кода
     doc/ai/             plans/ bugs/ audit/ debt/ quality/ qa/ index/
-                        STATE.txt
+                        STATE.md
     README.md/.txt      пакетная документация (генерируется)
     CHANGELOG.md           дневник Автора (агент не пишет)
     AGENT-LOG.md        журнал AI-сессий

@@ -12,9 +12,9 @@
 ## 2. Состав
 
 ```
-    plans/    - планы работ: NNNN.plan-<тема>.txt, реестр
+    plans/    - планы работ: NNNN.plan-<тема>.md, реестр
                 PLANS-STATUS.md, соглашения - plans/README.txt;
-    bugs/     - баг-отчёты: NNNN.<краткое-имя>.txt, правила -
+    bugs/     - баг-отчёты: NNNN.<краткое-имя>.md, правила -
                 bugs/README.txt;
     audit/    - модель угроз, поверхность атаки, реестр находок
                 (audit/README.txt, audit/findings/NNNN.*.txt);

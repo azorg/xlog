@@ -2,7 +2,7 @@
 
 | Поле | Значение |
 |---|---|
-| doc/SPEC/SPEC-S-certification.txt | Дата: 2026.12.12 |
+| doc/SPEC/SPEC-S-certification.md | Дата: 2026.12.12 |
 | Автор: AI-ассистент (pi) | Статус: действует (v0.1) |
 
 Область: применимость сертификации СЗИ (ФСТЭК) к xlog
@@ -29,4 +29,4 @@
 
 ## 3. Ссылки
 
-SPEC §16 (безопасность), §11 (идентификаторы и КС), doc/ai/audit/0001.threat-model.txt, 0002.attack-surface.txt.
+SPEC §16 (безопасность), §11 (идентификаторы и КС), doc/ai/audit/0001.threat-model.md, 0002.attack-surface.md.

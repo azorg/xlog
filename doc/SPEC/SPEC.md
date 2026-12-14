@@ -455,7 +455,7 @@
 | B | B1..B10 | секреты скрываются (B2), fuzz - XL-0014 |
 | X | X1..X7 | Linux - да; Windows/macOS - не проверялись |
 
-Находки и их статусы - doc/ai/audit/0003.findings-register.txt; исправленные дефекты закрыты регресс-тестами (regress_test.go).
+Находки и их статусы - doc/ai/audit/0003.findings-register.md; исправленные дефекты закрыты регресс-тестами (regress_test.go).
 
 ## 19. Принятые решения (журнал)
 

@@ -2,7 +2,7 @@
 
 | Поле | Значение |
 |---|---|
-| doc/SPEC/SPEC-C-domain-rules.txt | Дата: 2026.12.12 |
+| doc/SPEC/SPEC-C-domain-rules.md | Дата: 2026.12.12 |
 | Автор: AI-ассистент (pi) | Статус: действует |
 
 Ссылки: SPEC §4-§12 (A/L/C/H/W/R/K/G)
