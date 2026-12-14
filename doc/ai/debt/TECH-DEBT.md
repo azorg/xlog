@@ -2,7 +2,7 @@
 
 | Поле | Значение |
 |---|---|
-| doc/ai/debt/TECH-DEBT.txt | Дата: 2026.12.12 |
+| doc/ai/debt/TECH-DEBT.md | Дата: 2026.12.12 |
 | Автор: AI-ассистент (pi) | Статус: действует |
 
 Основание: применение регламента ai-rnd (пилот), аудит 2026.12.12
@@ -15,7 +15,7 @@
 
 1.3. Закрытие - только с доказательством (тест/артефакт/коммит).
 
-1.4. Принятый риск - в quality/DECISIONS.txt с датой пересмотра.
+1.4. Принятый риск - в quality/DECISIONS.md с датой пересмотра.
 
 ## 2. Реестр
 
@@ -27,9 +27,9 @@ TD-003 Трассировка требований не привязана к т
 
 TD-004 IDEA отсутствовала. Решение: doc/SPEC/IDEA.md создан (информативный). Статус: ЗАКРЫТО 2026-12-12. Ссылка: doc/SPEC/IDEA.md.
 
-TD-005 Приложения R/S/N/H отсутствовали. Решение: SPEC-R-tools.txt, SPEC-S-certification.txt, SPEC-N-doc-tree.txt, SPEC-H-traceability.txt созданы. Статус: ЗАКРЫТО 2026-12-12.
+TD-005 Приложения R/S/N/H отсутствовали. Решение: SPEC-R-tools.md, SPEC-S-certification.md, SPEC-N-doc-tree.md, SPEC-H-traceability.md созданы. Статус: ЗАКРЫТО 2026-12-12.
 
-TD-006 Реестры долга и решений, STATE отсутствовали. Решение: doc/ai/debt/, doc/ai/quality/DECISIONS.txt, doc/ai/STATE.md созданы. Статус: ЗАКРЫТО 2026-12-12.
+TD-006 Реестры долга и решений, STATE отсутствовали. Решение: doc/ai/debt/, doc/ai/quality/DECISIONS.md, doc/ai/STATE.md созданы. Статус: ЗАКРЫТО 2026-12-12.
 
 TD-007 Makefile: PRJ = github.com/azorg/xlog/v3 при модуле без суффикса версии. Решение: PRJ = github.com/azorg/xlog; make xlogscan PASS. Статус: ЗАКРЫТО 2026-12-12. Ссылки: CR-0002, Makefile:1.
 
