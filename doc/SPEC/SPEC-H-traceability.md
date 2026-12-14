@@ -31,4 +31,4 @@
 
 4.2. Матрица: scripts/trace.sh --write -> doc/ai/index/TRACE.txt; проверка свежести - make trace-check (входит в make check).
 
-4.3. Полный охват всех ID - метрика (TRACE-COVERAGE), не долг: новые тесты и регрессы обязаны иметь тег сразу.
+4.3. Полный охват всех ID - метрика (`python3 scripts/trace-coverage.py`, `make trace-coverage`), не гейт и не долг: новые тесты и регрессы обязаны иметь тег сразу. Базовая точка — `doc/ai/quality/TRACE-COVERAGE.tsv`.

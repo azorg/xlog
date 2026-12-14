@@ -198,3 +198,6 @@ qa-check: ## протоколы qa/: обязательные поля (QA-01)
 	@if [ -d doc/ai/qa ] && [ -f "$(AI_RND)/tools/protocol_check.py" ]; then \
 	  python3 "$(AI_RND)/tools/protocol_check.py" --check --root .; \
 	else echo "qa-check: SKIP (no qa/ai-rnd)"; fi
+
+trace-coverage: ## доля ID SPEC с тегом // spec: (метрика, не гейт)
+	@python3 scripts/trace-coverage.py

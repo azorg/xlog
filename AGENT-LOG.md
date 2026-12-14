@@ -1,5 +1,11 @@
 ## 2026-12-14 [Пн] (модель AI-ассистент, pi) <AI/pi>
 
+ * ЗАКРЫТ `XL-0102`: введена метрика `TRACE-COVERAGE`
+  (`scripts/trace-coverage.py`, `make trace-coverage`), базовая точка
+  42/140 = 30.0 % в `doc/ai/quality/TRACE-COVERAGE.tsv`. По SPEC-H §4.3
+  это метрика, не гейт: новые тесты/регрессы обязаны иметь `// spec:`.
+## 2026-12-14 [Пн] (модель AI-ассистент, pi) <AI/pi>
+
  * ЗАКРЫТ `XL-0101`: cterm, cnet, legacy-project используют `github.com/azorg/xlog
   v1.5.0`; локальных копий `pkg/xlog` нет.
  * ЗАКРЫТ `XL-0104`: документы xlog переведены на Markdown; устаревшие
