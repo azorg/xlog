@@ -18,7 +18,7 @@ GCFLAGS=
 COVER_FILE := test-cover.out
 COVER_HTML := test-cover.html
 
-.PHONY: all generate fmt simplify vet test test-race cover clean distclean doc readme readme-check check gates fmt-check api-check api-write trace trace-check
+.PHONY: all generate fmt simplify vet test test-race cover clean distclean doc readme readme-check check gates fmt-check api-check api-write trace trace-check hooks audit
 
 all: fmt generate simplify vet doc xlogscan #test
 
@@ -42,6 +42,21 @@ vet:
 check: fmt-check vet test api-check trace-check readme-check check-external sast-gate
 
 gates: check
+
+# Хуки коммита и размера push (ai-rnd §5.11, §5.12.1): опция, ставится явно.
+hooks:
+	@chmod +x templates/githooks/*
+	@git config core.hooksPath templates/githooks
+	@echo "hooks: core.hooksPath=templates/githooks"
+
+# Аудит по комплекту ai-rnd: отчёт и JSON (SKIP без комплекта).
+AI_RND ?= $(HOME)/work/ai-rnd
+audit:
+	@if [ ! -x "$(AI_RND)/tools/ai-rnd-check.sh" ]; then \
+	  echo "audit: SKIP — нет $(AI_RND)/tools/ai-rnd-check.sh (AI_RND=...)"; exit 0; fi
+	@mkdir -p dist/audit
+	@"$(AI_RND)/tools/ai-rnd-check.sh" --report dist/audit/report.md --json . > dist/audit/report.json
+	@echo "audit: dist/audit/report.md"
 
 # Реестр внешних модулей (REGULATION §2.10).
 # Секреты и SAST с базой (REGULATION §6.4, §6.9).
