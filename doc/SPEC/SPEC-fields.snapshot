@@ -1,0 +1,176 @@
+xlog — AST-снимок полей и тегов (СГЕНЕРИРОВАНО tools/apisnap; DO NOT EDIT)
+
+PACKAGE .
+TYPE Level struct
+  Level string
+  Comment string
+
+PACKAGE .
+TYPE TemplateData struct
+  File string
+  Pkg string
+  At time.Time
+  Levels []Level
+
+PACKAGE .
+TYPE ChecksumRes struct
+  Time time.Time
+  Level slog.Level
+  Source map[string]any
+  Message string
+  Goroutine int
+  LogId uuid.UUID
+  Err string
+  LogSum uint16
+  Sum uint16
+
+PACKAGE .
+TYPE Config struct
+  Level string "yaml:\"level\" json:\"level\" doc:\"Заданный исходный уровень журналирования. Задается или строкой (trace/debug/info/warn/error/crit/fatal/...), или строкой, содержащей целое десятичное число в нотации `slog.Level` (см. константы типа LevelTrace/LevelInfo/...). Доступ к полю Level структуры Logger позволяет изменять текущий уровень логирования в процессе выполнения программы. Пустая строка интерпретируется как уровень \\\"info\\\". all    = slog.Level(-20) - выводить все сообщения flood  = slog.Level(-12) - чрезвычайно избыточный уровень журналирования trace  = slog.Level(-8)  - уровень трассировки всех вызовов и переходов (syslog) debug  = slog.LevelDebug - уровень вывода отладочных сообщений (опытная эксплуатация) info   = slog.LevelInfo  - уровень вывода только информационных сообщений (эксплуатация) notice = slog.Level(2)   - дополнительный уровень важных уведомлений (syslog) warn   = slog.LevelWarn  - уровень предупреждений error  = slog.LevelError - уровень стандартных ошибок crit   = slog.Level(10)  - уровень критических ошибок alert  = slog.Level(12)  - уровень серьезных ошибок (syslog) emerg  = slog.Level(14)  - уровень аварии (syslog) fatal  = slog.Level(16)  - уровень вывода чрезвычайных ошибок с завершением программы panic  = slog.Level(18)  - уровень вывода чрезвычайных сообщений перед паникой silent = slog.Level(20)  - не выводит ничего\""
+  Pipe string `yaml:"pipe" json:"pipe"`
+  File string `yaml:"file" json:"file"`
+  FileMode string `yaml:"file-mode" json:"file-mode"`
+  Format string `yaml:"format" json:"format"`
+  GoId bool `yaml:"go-id" json:"go-id"`
+  IdOn bool `yaml:"id-on" json:"id-on"`
+  SumOn bool `yaml:"sum-on" json:"sum-on"`
+  SumFull bool `yaml:"sum-full" json:"sum-full"`
+  SumChain bool `yaml:"sum-chain" json:"sum-chain"`
+  SumAlone bool `yaml:"sum-alone" json:"sum-alone"`
+  TimeOff bool `yaml:"time-off" json:"time-off"`
+  TimeUTC bool `yaml:"time-utc" json:"time-utc"`
+  TimeMicro bool `yaml:"time-micro" json:"time-micro"`
+  TimeFormat string `yaml:"time-format" json:"time-format"`
+  Src bool `yaml:"src" json:"src"`
+  SrcPkg bool `yaml:"src-pkg" json:"src-pkg"`
+  SrcFunc bool `yaml:"src-func" json:"src-func"`
+  SrcExt bool `yaml:"src-ext" json:"src-ext"`
+  SrcFields *Fields `yaml:"src-fields" json:"src-fields"`
+  ColorOff bool `yaml:"color-off" json:"color-off"`
+  LevelOff bool `yaml:"level-off" json:"level-off"`
+  Prefix string `yaml:"prefix" json:"prefix"`
+  AddKey string `yaml:"add-key" json:"add-key"`
+  AddValue any `yaml:"add-value" json:"add-value"`
+  RateLimit RateLimitConfig `yaml:"rate-limit" json:"rateLimit"`
+  Rotate RotateConfig `yaml:"rotate" json:"rotate"`
+
+PACKAGE .
+TYPE Flags struct
+  Level string
+  Pipe string
+  File string
+  FileMode string
+  Format string
+  GoId string
+  Id string
+  Sum string
+  SumFull string
+  SumChain string
+  SumAlone string
+  Time string
+  TimeUTC string
+  TimeMicro string
+  TimeFormat string
+  Src string
+  SrcPkg string
+  SrcFunc string
+  Source bool
+  SrcExt string
+  Color string
+  LevelOff string
+  RateLimit string
+  RateLimitMaxNum string
+  RateLimitIntervalMs string
+  RateLimitFlushPeriodMs string
+  Rotate string
+  RotateMaxSize string
+  RotateMaxAge string
+  RotateMaxBackups string
+  RotateTimeUTC string
+  RotateCompress string
+
+PACKAGE .
+TYPE IdHandler struct
+
+PACKAGE .
+TYPE IdOptions struct
+  GoId bool `json:"go-id"`
+  LogId bool `json:"log-id"`
+  AddSum bool `json:"add-sum"`
+  SumFull bool `json:"sum-full"`
+  SumTime bool `json:"sum-time"`
+  SumChain bool `json:"sum-chain"`
+  SumAlone bool `json:"sum-alone"`
+
+PACKAGE .
+TYPE Logger struct
+  (embedded) *slog.Logger
+  Level *slog.LevelVar
+  (embedded) Writer
+
+PACKAGE .
+TYPE MiddlewareHandler struct
+
+PACKAGE .
+TYPE RateLimitConfig struct
+  Disable bool `yaml:"disable" json:"disable"`
+  MaxNum int `yaml:"max-num" json:"maxNum"`
+  IntervalMs int `yaml:"interval-ms" json:"intervalMs"`
+  FlushPeriodMs int `yaml:"flush-period-ms" json:"flushPeriodMs"`
+
+PACKAGE .
+TYPE RotateConfig struct
+  Enable bool `yaml:"enable" json:"enable"`
+  MaxSize int `yaml:"max-size" json:"max-size"`
+  MaxAge int `yaml:"max-age" json:"max-age"`
+  MaxBackups int `yaml:"max-backups" json:"max-backups"`
+  TimeUTC bool `yaml:"time-utc" json:"time-utc"`
+  Compress bool `yaml:"compress" json:"compress"`
+
+PACKAGE .
+TYPE TintHandler struct
+
+PACKAGE .
+TYPE TintOptions struct
+  Level slog.Leveler
+  AddSource bool
+  SourcePkg bool
+  SourceFunc bool
+  NoExt bool
+  NoLevel bool
+  NoColor bool
+  TimeUTC bool
+  TimeFormat string
+  ReplaceAttr func(groups []string, attr slog.Attr) slog.Attr
+
+PACKAGE logx
+TYPE Logger struct
+  (embedded) *slog.Logger
+
+PACKAGE logx
+TYPE Level struct
+  Level string
+  Comment string
+
+PACKAGE logx
+TYPE TemplateData struct
+  File string
+  Pkg string
+  At time.Time
+  Levels []Level
+
+PACKAGE signal
+TYPE None struct
+
+PACKAGE crc16
+TYPE Params struct
+  Poly uint16
+  Init uint16
+  RefIn bool
+  RefOut bool
+  XorOut uint16
+  Check uint16
+  Name string
+
+PACKAGE crc16
+TYPE Table struct

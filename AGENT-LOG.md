@@ -1,5 +1,11 @@
 ## 2026-12-14 [Пн] (модель AI-ассистент, pi) <AI/pi>
 
+ * ЗАКРЫТ `XL-0103`: AST-снимок экспортируемых структур и тегов —
+  `tools/apisnap` + `doc/SPEC/SPEC-fields.snapshot`; `scripts/api-snapshot.sh`
+  пишет и проверяет оба снимка (`make api-write`/`api-check`).
+ * `TODO.md` xlog пуст; долг 0.
+## 2026-12-14 [Пн] (модель AI-ассистент, pi) <AI/pi>
+
  * ЗАКРЫТ `XL-0102`: введена метрика `TRACE-COVERAGE`
   (`scripts/trace-coverage.py`, `make trace-coverage`), базовая точка
   42/140 = 30.0 % в `doc/ai/quality/TRACE-COVERAGE.tsv`. По SPEC-H §4.3

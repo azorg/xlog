@@ -33,11 +33,12 @@ if [ "${1:-}" = "--write" ]; then
         echo "doc/SPEC/SPEC-contracts.snapshot                 Дата: $(date -u +%Y-%m-%d)"
         echo "Ревизия: $(git rev-parse --short HEAD 2>/dev/null || echo no-git)  Инструмент: go doc -all"
         echo "DO NOT EDIT: обновлять scripts/api-snapshot.sh --write."
-        echo "Примечание: включает doc-текст; AST-снимок полей - TD-002."
+        echo "Примечание: doc-текст + AST-снимок полей — doc/SPEC/SPEC-fields.snapshot."
         echo
         cat "$tmp"
     } > "$SNAP"
-    echo "api-snapshot: written $SNAP"
+    go run ./tools/apisnap > doc/SPEC/SPEC-fields.snapshot || exit 2
+    echo "api-snapshot: written $SNAP and SPEC-fields.snapshot"
     exit 0
 fi
 
@@ -50,6 +51,11 @@ tail -n +7 "$SNAP" > "$old"
 if ! diff -u "$old" "$tmp" >/tmp/api-snapshot.diff; then
     echo "api-snapshot: API changed. Review diff and run scripts/api-snapshot.sh --write" >&2
     sed -n '1,80p' /tmp/api-snapshot.diff >&2
+    exit 1
+fi
+if ! go run ./tools/apisnap | diff -u doc/SPEC/SPEC-fields.snapshot - >/tmp/api-fields.diff; then
+    echo "api-check: AST fields changed. Review and run scripts/api-snapshot.sh --write" >&2
+    sed -n '1,80p' /tmp/api-fields.diff >&2
     exit 1
 fi
 echo "api-check: ok"
