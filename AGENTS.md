@@ -189,3 +189,14 @@ tint), `level.go`/`tintlevel.go` (уровни), `env.go` (`LOG_*`),
 6. `doc/ai/` — план/баг/находка с разделом «Пакеты» и доказательством.
 7. Генерируемые файлы — только через `make doc`/`go generate`;
    свежесть README — `make readme-check`.
+
+## Процессы ai-rnd 0.0.2
+
+- Пакет изменения SPEC — `doc/ai/changes/`, гейт `make change-check`.
+- Готовность и очередь — `doc/ai/PROCESS-0.0.2.md`, `make plan-check`,
+  `make decisions`.
+- Волны и findings — `doc/ai/plans/NNNN.findings.md`, `make plan-check`.
+- Evidence и retirement — `doc/ai/quality/EVIDENCE.tsv`,
+  `make evidence-check`.
+- При конфликте локального правила и ai-rnd действует ai-rnd; риск
+  потери/необратимости — остановка и вопрос владельцу.

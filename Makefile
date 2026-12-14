@@ -39,7 +39,7 @@ vet:
 	go vet ./...
 
 # check/gates - единый локальный гейт без перезаписи исходников.
-check: fmt-check vet test api-check trace-check readme-check check-external sast-gate
+check: fmt-check vet test api-check trace-check readme-check check-external sast-gate process-check
 
 gates: check
 
@@ -162,3 +162,29 @@ commit: commit-local
 .PHONY: brief
 brief:
 	@bash scripts/brief.sh .
+
+# ai-rnd 0.0.2: процессы и гейты (без комплекта — SKIP)
+AI_RND ?= $(HOME)/work/ai-rnd
+PLAN_SINCE ?= 4
+
+process-check: change-check plan-check decisions evidence-check
+
+change-check: ## пакеты изменения SPEC
+	@if [ -f "$(AI_RND)/tools/change_check.py" ]; then \
+	  python3 "$(AI_RND)/tools/change_check.py" --check --root .; \
+	else echo "change-check: SKIP (no ai-rnd)"; fi
+
+plan-check: ## DoR, волны и findings новых планов
+	@if [ -f "$(AI_RND)/tools/plan_check.py" ]; then \
+	  python3 "$(AI_RND)/tools/plan_check.py" --check --since $(PLAN_SINCE) --root .; \
+	else echo "plan-check: SKIP (no ai-rnd)"; fi
+
+decisions: ## очередь решений класса B
+	@if [ -f "$(AI_RND)/tools/decision_queue.py" ]; then \
+	  python3 "$(AI_RND)/tools/decision_queue.py" --brief --root .; \
+	else echo "decisions: SKIP (no ai-rnd)"; fi
+
+evidence-check: ## пакет доказательств и STALE
+	@if [ -f "$(AI_RND)/tools/evidence.py" ]; then \
+	  python3 "$(AI_RND)/tools/evidence.py" check --root .; \
+	else echo "evidence-check: SKIP (no ai-rnd)"; fi
