@@ -117,7 +117,7 @@ mylog.Info("application started")
 
 userLoginInfo := xlog.Fields{
   "user_id":   123,
-  "ip":        "192.168.0.1",
+  "ip":        "203.0.113.1",
   "timestamp": time.Now(),
 }
 

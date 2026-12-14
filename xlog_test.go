@@ -179,7 +179,7 @@ func TestYetAnother(t *testing.T) {
 
 	stuff := Fields{
 		"user_id":   123,
-		"ip":        "192.168.0.1",
+		"ip":        "203.0.113.1",
 		"timestamp": time.Now(),
 	}
 
@@ -651,7 +651,7 @@ func TestToString(t *testing.T) {
 	log := New(cfg)
 
 	addr := &net.TCPAddr{
-		IP:   net.ParseIP("192.168.1.2"),
+		IP:   net.ParseIP("203.0.113.2"),
 		Port: 8443,
 		Zone: "eth1",
 	}

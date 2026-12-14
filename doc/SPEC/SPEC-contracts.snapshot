@@ -1,6 +1,6 @@
 xlog                                    СНИМОК КОНТРАКТОВ (СГЕНЕРИРОВАНО)
 doc/SPEC/SPEC-contracts.snapshot                 Дата: 2026-12-14
-Ревизия: ff8b2be  Инструмент: go doc -all
+Ревизия: 663bac4  Инструмент: go doc -all
 DO NOT EDIT: обновлять scripts/api-snapshot.sh --write.
 Примечание: doc-текст + AST-снимок полей — doc/SPEC/SPEC-fields.snapshot.
 
@@ -116,7 +116,7 @@ Handler'а.
 
     userLoginInfo := xlog.Fields{
       "user_id":   123,
-      "ip":        "192.168.0.1",
+      "ip":        "203.0.113.1",
       "timestamp": time.Now(),
     }
 
