@@ -18,7 +18,7 @@ GCFLAGS=
 COVER_FILE := test-cover.out
 COVER_HTML := test-cover.html
 
-.PHONY: all generate fmt simplify vet test test-race cover clean distclean doc readme readme-check check gates fmt-check api-check api-write trace trace-check hooks audit
+.PHONY: all generate fmt simplify vet test test-race cover clean distclean doc readme readme-check check gates fmt-check api-check api-write trace trace-check hooks audit code-docrefs
 
 all: fmt generate simplify vet doc xlogscan #test
 
@@ -39,7 +39,7 @@ vet:
 	go vet ./...
 
 # check/gates - единый локальный гейт без перезаписи исходников.
-check: fmt-check vet test api-check trace-check readme-check check-external sast-gate process-check
+check: fmt-check vet test api-check trace-check readme-check check-external sast-gate process-check code-docrefs
 
 gates: check
 
@@ -76,6 +76,9 @@ docs:
 
 check-external:
 	@./scripts/check-external.sh
+
+code-docrefs:
+	@./scripts/code-docrefs.sh
 
 api-check:
 	@bash scripts/api-snapshot.sh
