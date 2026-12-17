@@ -39,7 +39,7 @@ vet:
 	go vet ./...
 
 # check/gates - единый локальный гейт без перезаписи исходников.
-check: fmt-check vet test api-check trace-check readme-check check-external sast-gate process-check code-docrefs
+check: fmt-check vet test api-check trace-check readme-check check-external sast-gate process-check idea-check code-docrefs
 
 gates: check
 
@@ -170,7 +170,7 @@ brief:
 AI_RND ?= $(HOME)/work/ai-rnd
 PLAN_SINCE ?= 4
 
-process-check: change-check plan-check decisions evidence-check changelog-check qa-check
+process-check: change-check plan-check decisions evidence-check changelog-check qa-check idea-check
 
 change-check: ## пакеты изменения SPEC
 	@if [ -f "$(AI_RND)/tools/change_check.py" ]; then \
@@ -201,6 +201,21 @@ qa-check: ## протоколы qa/: обязательные поля (QA-01)
 	@if [ -d doc/ai/qa ] && [ -f "$(AI_RND)/tools/protocol_check.py" ]; then \
 	  python3 "$(AI_RND)/tools/protocol_check.py" --check --root .; \
 	else echo "qa-check: SKIP (no qa/ai-rnd)"; fi
+
+idea-check: ## IDEA↔SPEC: принципы, карта, отпечаток PDF
+	@if [ -f IDEA.md ]; then \
+		if [ -f "$(AI_RND)/tools/idea_check.py" ]; then \
+			python3 "$(AI_RND)/tools/idea_check.py" --check --root .; \
+		else echo "idea-check: FAIL: нет $(AI_RND)/tools/idea_check.py"; exit 1; fi; \
+	else echo "idea-check: SKIP (no root IDEA.md)"; fi
+
+idea-pdf: ## IDEA.md -> IDEA.pdf (производный артефакт)
+	@if [ -f IDEA.md ]; then \
+		if [ -f "$(AI_RND)/tools/build_features.py" ]; then \
+			python3 "$(AI_RND)/tools/build_features.py" --profile idea \
+				--src $(CURDIR)/IDEA.md --out $(CURDIR)/IDEA.pdf; \
+		else echo "idea-pdf: FAIL: нет $(AI_RND)/tools/build_features.py"; exit 1; fi; \
+	else echo "idea-pdf: SKIP (no root IDEA.md)"; fi
 
 trace-coverage: ## доля ID SPEC с тегом // spec: (метрика, не гейт)
 	@python3 scripts/trace-coverage.py

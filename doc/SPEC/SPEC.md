@@ -503,3 +503,15 @@ REQ-DOC-001 (MUST) В коде продукта нет ссылок на ист�
 `code-docrefs.conf` проекта с причиной). Проверка: `make code-docrefs`
 (гейт `templates/scripts/code-docrefs.sh`, REGULATION §6.12 ai-rnd,
 решение D-40) — 0 находок.
+
+## АРТЕФАКТЫ И ДОКУМЕНТЫ ПРОЕКТА
+
+REQ-DOC-002 (MUST) IDEA — живой артефакт: `IDEA.md` (корень проекта,
+информативный) содержит принципы и обязательные подходы, достаточность
+для производной SPEC и оценку эффективности с фактами/ограничениями;
+каждый принцип сопоставлен с существующим `REQ/INV/AC` в блоке
+`idea:spec-map`. `IDEA.pdf` (корень) — производный артефакт из
+Markdown, руками не правится. `make idea-pdf` пересобирает PDF;
+`make idea-check` (структура, карта, отпечаток PDF) входит в `make
+check`; без IDEA/SPEC — `SKIP`. Проверка: GATE `make idea-check`,
+PROC — ревью IDEA (ai-rnd §2.2, REQ-DOC-014 шаблона SPEC).

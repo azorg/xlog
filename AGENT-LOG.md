@@ -1,3 +1,30 @@
+## 2026-12-17 [Чт] (модель AI-ассистент, pi) <AI/pi>
+
+- Миграция на уточнённый регламент ai-rnd (IDEA-артефакт, протоколы
+  испытаний, git-flow):
+  - `IDEA.md` перенесён в корень (`git mv doc/SPEC/IDEA.md IDEA.md`),
+    переработан по шаблону: принципы `I-01..I-08` (блок
+    `idea:principles`), достаточность, оценка эффективности с
+    фактами/ограничениями, карта `idea:spec-map` на `REQ-OBS-*`/
+    `REQ-DOC-*`; собран производный `IDEA.pdf` (отпечаток
+    `IDEA-SHA256`).
+  - SPEC: новый `REQ-DOC-002` (IDEA — живой артефакт, `idea-check`
+    в `make check`); дерево документов (SPEC-N) обновлено.
+  - Makefile: цели `idea-check`/`idea-pdf` (`$(AI_RND)/tools/`),
+    `idea-check` включён в `check`/`process-check`.
+  - Протоколы (§2.6/§13.F): шаблон `templates/protocol.md` обновлён
+    (методика по частям, воспроизводимость, метрики с порогом и
+    ссылкой на SPEC, подпись, evidence); добавлен
+    `templates/load-report.md`; `doc/ai/qa/README.md` — терминология
+    «отчёт» (класс) / «протокол испытаний» (вид), именование
+    `NNNN.protocol-<тема>.md`, серия `load/`.
+  - AGENTS.md: объявлен регламент git-flow (§5.12.1.0): GitHub Flow,
+    ствол `main`, тема-ветки `<тип>/<NNNN>-<slug>`, rebase +
+    `merge --no-ff`, теги/release/hot-fix, запреты; legacy-ветки
+    `develop`/`go1.20`/`latest` помечены вне регламента.
+  - `make idea-check` PASS (principles=8 mapped=8); код и контракты
+    не менялись.
+
 ## 2026.12.15 [Вт] (модель AI-ассистент, pi) <AI/pi>
 
 - Миграция на актуальный каркас ai-rnd (план 0007, RSCH-0016):

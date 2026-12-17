@@ -13,7 +13,8 @@
 
 ```
     SPEC.md            нормативное ядро (разделы 1-19)
-    IDEA.md            замысел (информативный)
+    IDEA.md/IDEA.pdf   замысел (информативный живой артефакт, корень;
+                       PDF производный, make idea-pdf/idea-check)
     AGENTS.md           правила работы агента (операционные)
     doc/CODING-STANDARD.md  стандарт кода
     doc/ai/             plans/ bugs/ audit/ debt/ quality/ qa/ index/
