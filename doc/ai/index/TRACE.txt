@@ -31,6 +31,8 @@ A7 | api_extra_test.go:Test_NewNop_Discards
 A8 | api_extra_test.go:Test_FromSlog_Slog
 A9 | api_cover_test.go:TestGlobalLevels
 A9 | api_cover_test.go:TestLoggerLevels
+AC-DEBT-01 | debt_process_test.go:Test_Process_DebtRegistry
+AC-DEBT-02 | debt_process_test.go:Test_Process_DebtRegistry
 C2 | api_extra_test.go:Test_DefaultConfig_Values
 C3 | api_extra_test.go:Test_OriginalConfig
 C3 | regress_test.go:Test_DiagWriter_UsedForBadFileMode
@@ -92,6 +94,14 @@ REQ-AUD-001 | audit_process_test.go:Test_Process_ExternalAuditTemplates
 REQ-AUD-002 | audit_process_test.go:Test_Process_ExternalAuditTemplates
 REQ-AUD-003 | audit_process_test.go:Test_Process_BugTemplateUpstream
 REQ-AUD-004 | audit_process_test.go:Test_Process_ExternalAuditTemplates
+REQ-DEBT-001 | debt_process_test.go:Test_Process_DebtRegistry
+REQ-DEBT-002 | debt_process_test.go:Test_Process_DebtRules
+REQ-DEBT-003 | debt_process_test.go:Test_Process_DebtRegistry
+REQ-DEBT-004 | debt_process_test.go:Test_Process_DebtRules
+REQ-DEBT-005 | debt_process_test.go:Test_Process_DebtRegistry
+REQ-DEBT-006 | debt_process_test.go:Test_Process_DebtRegistry
+REQ-DEBT-007 | debt_process_test.go:Test_Process_DebtRules
+REQ-DEBT-008 | debt_process_test.go:Test_Process_DebtRules
 W1 | writer_cover_test.go:TestGetPipe
 W1 | writer_cover_test.go:TestWriters
 W1 | writer_new_test.go:TestNewWriterVariants

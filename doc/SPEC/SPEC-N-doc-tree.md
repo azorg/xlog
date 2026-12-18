@@ -15,12 +15,13 @@
     SPEC.md            нормативное ядро (разделы 1-19)
     IDEA.md/IDEA.pdf   замысел (информативный живой артефакт, корень;
                        PDF производный, make idea-pdf/idea-check)
+    doc/SPEC/SPEC-T-debt.md управление техническим долгом (приложение T)
     AGENTS.md           правила работы агента (операционные)
     doc/CODING-STANDARD.md  стандарт кода
     doc/ai/             plans/ bugs/ audit/ debt/ quality/ qa/ index/
-                        STATE.md
+                        STATE.md (долг — debt/TECH-DEBT.md, SPEC-T)
     templates/          заготовки (protocol, load-report, bug,
-                        external-audit, external-audit-report)
+                        external-audit, external-audit-report, debt)
     README.md/.txt      пакетная документация (генерируется)
     CHANGELOG.md           дневник Автора (агент не пишет)
     AGENT-LOG.md        журнал AI-сессий

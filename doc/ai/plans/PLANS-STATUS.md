@@ -19,3 +19,5 @@
 | 0005 | plan-ai-rnd-0007 | выполнен 2026.12.15 |
 
 | 0006 | plan-ai-rnd-audit-process | выполнен 2026.12.18 |
+
+| 0007 | plan-ai-rnd-debt-management | выполнен 2026.12.18 |
