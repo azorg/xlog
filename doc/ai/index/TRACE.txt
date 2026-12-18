@@ -88,6 +88,10 @@ R3 | xlog_test.go:TestMiddleware
 R4 | regress_test.go:Test_RateLimit_DefaultFlushPeriodMatchesConfig
 R4 | regress_test.go:Test_RateLimit_TopicsCapped
 R4 | xlog_test.go:TestRateLimit
+REQ-AUD-001 | audit_process_test.go:Test_Process_ExternalAuditTemplates
+REQ-AUD-002 | audit_process_test.go:Test_Process_ExternalAuditTemplates
+REQ-AUD-003 | audit_process_test.go:Test_Process_BugTemplateUpstream
+REQ-AUD-004 | audit_process_test.go:Test_Process_ExternalAuditTemplates
 W1 | writer_cover_test.go:TestGetPipe
 W1 | writer_cover_test.go:TestWriters
 W1 | writer_new_test.go:TestNewWriterVariants

@@ -19,6 +19,8 @@
     doc/CODING-STANDARD.md  стандарт кода
     doc/ai/             plans/ bugs/ audit/ debt/ quality/ qa/ index/
                         STATE.md
+    templates/          заготовки (protocol, load-report, bug,
+                        external-audit, external-audit-report)
     README.md/.txt      пакетная документация (генерируется)
     CHANGELOG.md           дневник Автора (агент не пишет)
     AGENT-LOG.md        журнал AI-сессий
