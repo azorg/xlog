@@ -59,3 +59,14 @@ cterm подключает модуль; cnet и legacy-project пока дер�
   TD-001..009, сводка генерируется), гейт `make debt-check` и
   `tests/debt-gate.sh`, `make brief` показывает очередь и флаг.
 - Активного долга нет, красный флаг НЕТ; старые записи не переписаны.
+
+## Миграция ai-rnd §6.9: безопасная разработка (2026-12-18)
+
+- План `0008`; `doc/SPEC/SPEC-F-security.md`, `SPEC-J-external-norms.md`,
+  `SPEC-U-normative-refs.md`, `REQ-SEC-001..005` (SPEC §16), чек-лист
+  `checklists/secure-development.md`, `templates/bug.md` §0;
+- внутренний аудит всех ошибок:
+  `doc/ai/audit/2026-12-internal-audit-all-errors.md` (находки
+  0001..0011 + баг 0001);
+- гейт `make secdev-check` (в `process-check`), тесты
+  `secdev_process_test.go`; код и контракты не менялись.
