@@ -331,3 +331,14 @@
   ошибки генерации - в std NewV7 ошибку не возвращает. Идентификатор
   каждой записи журнала генерируется так же, CRC/checksum не изменились
   (сравнение с uuid.Nil() даёт тот же результат, что с nil-константой).
+
+## 2026-12-19 [Пт] (модель AI-ассистент, pi) <AI/pi>
+
+ * ВНЕДРЕНЫ результаты research 0018 (ai-rnd): safety/security,
+   Go-профиль, class-sweep/валидация, RG-01/RG-02, контрольный проход
+   классификации; обновлены `doc/SPEC/SPEC-F-security.md`,
+`checklists/secure-development.md`, `templates/bug.md;
+   добавлены скилы `.agents/skills/safe-go/SKILL.md` и
+   `.agents/skills/security-audit/SKILL.md`. Код и контракты не менялись.
+ * ПРОВЕРЕНО: гейты проекта (docs/links/secdev/process-check) — см. STATE.
+
