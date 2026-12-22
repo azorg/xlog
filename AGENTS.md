@@ -50,6 +50,20 @@ tint), `level.go`/`tintlevel.go` (уровни), `env.go` (`LOG_*`),
 - `OVERVIEW.md`/`OVERVIEW.md`, `XLOG-JSON-FORMAT.md`, `xlog.env` —
   справочные документы, правятся руками.
 
+## Навигация по репозиторию
+
+- «Где это / кто вызывает» — сначала индекс `we`, потом `grep`/`find`:
+  `we idx search "<текст>"` (объявления и документы), `we idx sym <имя>`
+  (объявления), `we idx refs <имя>` (упоминания), `we idx file <путь>`,
+  `we idx map [фильтр]`, `we idx docs [фильтр]`, `we idx stats`.
+- MCP `weidx` подключён — те же действия инструментами `search`, `symbol`,
+  `refs`, `file`, `map`, `docs`, `stats` (имена зависят от агента:
+  `mcp__weidx__symbol`, `weidx.symbol`, `mcp_weidx_symbol`): вызывать их,
+  а не только CLI.
+- `we idx check` — свежесть кэша (сам обновляется перед запросом); в
+  ответе указывать `файл:строка`; `grep`/`find`/чтение целиком — запасной
+  путь.
+
 ## API и версионирование
 
 - Модуль — `github.com/azorg/xlog` (без суффикса). Импорт в потребителях:
