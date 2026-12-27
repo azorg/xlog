@@ -2,7 +2,7 @@
 
 ## Сейчас
 
-- API-гейт и трассировка введены (пилот ai-rnd); публикация 1.x — план 0001.
+- API-гейт и трассировка введены (пилот ai-rnd); публикация 1.x — PLAN-0001.
 
 ## Далее
 
@@ -15,4 +15,4 @@
 
 ## Ссылки
 
-TODO.md, doc/ai/STATE.md, doc/SPEC/SPEC.md, план 0001.
+TODO.md, doc/ai/STATE.md, doc/SPEC/SPEC.md, PLAN-0001.

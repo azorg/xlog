@@ -46,7 +46,7 @@
 | C-02 | 2 (0007, 0008) | B4, B8 | `make secdev-check`, чек-лист | `regress_test.go` (tint/SetDefault), `-race` |
 | C-07 | 0 | B1 | `make secdev-check`, чек-лист | тесты форматов (H6 — открыт) |
 | C-08 | 1 (0005) | B1, B2 | `make sast-gate`, `make secdev-check` | `regress_test.go` (NoPasswd) |
-| C-09 | 1 (0009) | B7, X1 | кросс-сборка, чек-лист | тесты signal |
+| C-09 | 1 (DEPT-0009) | B7, X1 | кросс-сборка, чек-лист | тесты signal |
 | C-10 | 1 (0011) | B10, X5, X7 | `make check`, `make secdev-check` | `make check` |
 | C-11 | 5 (0001/баг0001, 0002, 0003, 0006) | B4, C1..C15, E1..E8 | `make secdev-check`, чек-лист | `regress_test.go`, тесты env/flags |
 | C-12 | 1 (0004) | R1..R8 | `make secdev-check`, чек-лист | тесты ratelimiter |

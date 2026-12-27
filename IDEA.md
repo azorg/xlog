@@ -240,7 +240,7 @@ Go 1.27; старые версии отозваны.
 - `I-04` → `REQ-OBS-003`
 - `I-05` → `REQ-OBS-004`
 - `I-06` → `REQ-OBS-005`
-- `I-07` → `REQ-OBS-006`, `REQ-AUD-001`, `REQ-AUD-002`, `REQ-AUD-003`, `REQ-AUD-004`, `REQ-AUD-005`, `REQ-SEC-001`, `REQ-SEC-002`, `REQ-SEC-003`
+- `I-07` → `REQ-OBS-006`, `REQ-AUDIT-0001`, `REQ-AUDIT-0002`, `REQ-AUDIT-0003`, `REQ-AUDIT-0004`, `REQ-AUDIT-0005`, `REQ-SEC-001`, `REQ-SEC-002`, `REQ-SEC-003`
 - `I-08` → `REQ-DOC-001`
 <!-- /idea:spec-map -->
 

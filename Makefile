@@ -170,7 +170,7 @@ brief:
 AI_RND ?= $(HOME)/work/ai-rnd
 PLAN_SINCE ?= 4
 
-process-check: change-check plan-check decisions evidence-check debt-check debt-selftest changelog-check qa-check idea-check audit-check secdev-check safe-go-scan
+process-check: change-check plan-check decisions evidence-check debt-check debt-selftest backlog-check doc-ids-check changelog-check qa-check idea-check audit-check secdev-check safe-go-scan
 
 safe-go-scan: ## детекторы безопасного Go (research 0018)
 	@python3 scripts/safe-go-scan.py --root . --gate --baseline=doc/ai/quality/SAFE-GO-BASELINE.tsv
@@ -211,6 +211,18 @@ idea-check: ## IDEA↔SPEC: принципы, карта, отпечаток PDF
 			python3 "$(AI_RND)/tools/idea_check.py" --check --root .; \
 		else echo "idea-check: FAIL: нет $(AI_RND)/tools/idea_check.py"; exit 1; fi; \
 	else echo "idea-check: SKIP (no root IDEA.md)"; fi
+
+backlog-check: ## реестр backlog: поля, статусы, сводка, индекс
+	@python3 scripts/backlog_check.py --check --root .
+
+doc-ids-check: ## строгие ID документов doc/ai (PREFIX-NNNN)
+	@python3 scripts/doc_ids.py --check --root . --baseline doc/ai/quality/DOC-IDS.tsv
+
+doc-ids-fix: ## автофикс однозначных ссылок ID (ручная)
+	@python3 scripts/doc_ids.py --fix --root .
+
+doc-ids-suggest: ## подозрительные голые номера без префикса
+	@python3 scripts/doc_ids.py --suggest --root .
 
 debt-check: ## реестр техдолга: формат, статусы, сводка, красный флаг (SPEC-T)
 	@if [ -f "$(AI_RND)/tools/debt_check.py" ]; then \

@@ -1,3 +1,11 @@
+## 2026-12-27 (AI-ассистент) — реестр backlog и строгие ID документов
+
+Введены реестр `doc/ai/backlog/` (`BL-NNNN`, статусы-степени внедрения;
+`make backlog-check`; BL-0001..BL-0002 — В ПЛАНАХ) и строгие ссылки на
+документы `doc/ai` с префиксом класса и номером (`doc/ai/DOC-IDS.tsv`,
+`make doc-ids-check`: находок 0). `make brief` показывает бэклог.
+IDEA.pdf пересобран, реестр долга перегенерирован. Проверки:
+`make backlog-check doc-ids-check process-check` — PASS.
 ## 2026-12-18 [Пт] (модель AI-ассистент, pi) <AI/pi>
 
 - Внедрение требований безопасной разработки ai-rnd (REGULATION §6.9):
@@ -11,7 +19,7 @@
     2026-12-internal-audit-all-errors.md` (находки 0001..0011, баг
     0001; повторяющиеся C-11/C-02 — требование/гейт/регресс);
   - гейт `make secdev-check` (в `process-check`), тест
-    `secdev_process_test.go`, план 0008, решение D-018;
+    `secdev_process_test.go`, PLAN-0008, решение D-018;
   - `make process-check`, `make check` — PASS; код и контракты не
     менялись.
 
@@ -23,10 +31,10 @@
     `SPEC.md`, `SPEC-N-doc-tree.md`, `templates/debt.md`;
   - реестр `doc/ai/debt/TECH-DEBT.md` переведён на `### TD-NNN` с
     полями по статусу, сводка генерируется `debt_check.py --update`;
-    TD-001..008 закрыты, TD-009 отменён (передан в план 0001);
+    TD-001..008 закрыты, TD-009 отменён (передан в PLAN-0001);
   - гейт `make debt-check` + `tests/debt-gate.sh` в `process-check`,
     `scripts/brief.sh` показывает очередь и красный флаг, тест
-    трассировки `debt_process_test.go`, план `0007`;
+    трассировки `debt_process_test.go`, `PLAN-0007`;
   - `make process-check`, `make check` — PASS; код и контракты не
     менялись.
 
@@ -39,11 +47,11 @@
   отпечатком.
   - Шаблоны `templates/external-audit.md`,
     `templates/external-audit-report.md`, `templates/bug.md`.
-  - SPEC: `REQ-AUD-001..005`; гейт `scripts/audit-check.py`
+  - SPEC: `REQ-AUDIT-0001..005`; гейт `scripts/audit-check.py`
     (`make audit-check` в `process-check`).
   - `doc/ai/PROCESS-0.0.2.md` §9, `AGENTS.md`, `doc/ai/bugs/README.md`,
     `doc/ai/audit/README.md`, `SPEC-N`; IDEA: принцип I-07 дополнен,
-    `IDEA.pdf` пересобран; тесты трассировки, план `0006`.
+    `IDEA.pdf` пересобран; тесты трассировки, `PLAN-0006`.
   - Код и контракты не менялись; старые записи не переписаны.
 
 ## 2026-12-17 [Чт] (модель AI-ассистент, pi) <AI/pi>
@@ -75,8 +83,8 @@
 
 ## 2026.12.15 [Вт] (модель AI-ассистент, pi) <AI/pi>
 
-- Миграция на актуальный каркас ai-rnd (план 0007, RSCH-0016):
-  процесс `doc/ai/PROCESS-0.0.2.md` §8, план `0005`;
+- Миграция на актуальный каркас ai-rnd (PLAN-0007, RS-0016):
+  процесс `doc/ai/PROCESS-0.0.2.md` §8, `PLAN-0005`;
   классы знания `CODE-INVARIANTS.md` и `PITFALLS.md`,
   терминология `GLOSSARY`/FAQ, шаблоны/проверки по свойству.
 - Код и контракты не менялись; старые записи сохранены.
@@ -99,11 +107,11 @@
   v1.5.0`; локальных копий `pkg/xlog` нет.
  * ЗАКРЫТ `XL-0104`: документы xlog переведены на Markdown; устаревшие
   ссылки на `.txt` заменены на `.md` (кроме разрешённых README.txt,
-  VERSION.txt, TRACE.txt, AUDIT-WAIVERS и baselines). План 0003 — выполнен.
+  VERSION.txt, TRACE.txt, AUDIT-WAIVERS и baselines). PLAN-0003 — выполнен.
 ## 2026-12-14 [Пн] (модель AI-ассистент, pi) <AI/pi>
 
  * ЗАКРЫТ `XL-0100`: линия 1.x опубликована — тег `v1.5.0` есть локально и в
-  `origin`, план 0001 выполнен. Запись удалена из `TODO.md`.
+  `origin`, PLAN-0001 выполнен. Запись удалена из `TODO.md`.
 
 ## 2026-12-13 [Вс] (модель AI-ассистент, pi) <AI/pi>
 
@@ -140,7 +148,7 @@
   как гейт (scripts/api-snapshot.sh, make api-check в check, D-02,
   CR-0001); теги // spec: в ключевых тестах + scripts/trace.sh и
   doc/ai/index/TRACE.txt (trace-check); Makefile PRJ без /v3
-  (CR-0002); IDEA, R/S/N/H, реестры. TD-009 передан в план 0001.
+  (CR-0002); IDEA, R/S/N/H, реестры. TD-009 передан в PLAN-0001.
 - ПРОВЕРЕНО: make check (fmt/vet/test/api-check/trace-check), покрытие
   87.0%, make xlogscan.
 - ДОКУМЕНТИРОВАНО: CHANGE-CONTROL (CR-0001/0002), DECISIONS D-02,
@@ -217,7 +225,7 @@
 
 ## 2026.12.01 [Вт] (модель AI-ассистент, pi) <AI/pi>
 
-- ПУБЛИКАЦИЯ v3 (план 0001): репозиторий github.com/azorg/xlog приведён к
+- ПУБЛИКАЦИЯ v3 (PLAN-0001): репозиторий github.com/azorg/xlog приведён к
   линии v3.3.1+ (Config/DefaultConfig/Validate, logx, stdlib uuid на
   go1.27, кодогенерация api_generated.go). Модуль - /v3, go 1.27;
   единственная внешняя зависимость - lumberjack. Импорты cssh/cnet
@@ -265,7 +273,7 @@
 - ПРАВИЛО (маркеры): "// File:"/"// EOF:" - только в исходники; из всех
   документов маркеры EOF удалены (SPEC/TODO/doc/ai). Зафиксировано в
   AGENTS.md и doc/CODING-STANDARD.md.
-- ПРИНЯТ РИСК (находка 0009): signal выполняет работу в init()
+- ПРИНЯТ РИСК (находка DEPT-0009): signal выполняет работу в init()
   (подписка, горутина, запись в stderr) - несовместимое изменение
   отложено до v4 (TODO XL-0017).
 - ОТКРЫТО: xlogscan без тестов (находка 0010, XL-0018), fuzz (XL-0014),
@@ -334,7 +342,7 @@
 
 ## 2026-12-19 [Пт] (модель AI-ассистент, pi) <AI/pi>
 
- * ВНЕДРЕНЫ результаты research 0018 (ai-rnd): safety/security,
+ * ВНЕДРЕНЫ результаты RS-0018 (ai-rnd): safety/security,
    Go-профиль, class-sweep/валидация, RG-01/RG-02, контрольный проход
    классификации; обновлены `doc/SPEC/SPEC-F-security.md`,
 `checklists/secure-development.md`, `templates/bug.md;
@@ -344,8 +352,8 @@
 
 ## 2026-12-19 [Пт] (модель AI-ассистент, pi) <AI/pi>
 
- * ВОЛНА 1 плана 0009: в `scripts/safe-go-scan.py` добавлен детектор
-   безопасного Go (10 правил research 0018), цель `make safe-go-scan`
+ * ВОЛНА 1 PLAN-0009: в `scripts/safe-go-scan.py` добавлен детектор
+   безопасного Go (10 правил RS-0018), цель `make safe-go-scan`
    включена в `process-check`; храповик ошибок —
    `doc/ai/quality/SAFE-GO-BASELINE.tsv` (текущие значения зафиксированы,
    рост запрещён). Код и контракты не менялись.
@@ -353,7 +361,7 @@
 
 ## 2026-12-19 [Пт] (модель AI-ассистент, pi) <AI/pi>
 
- * ЗАКРЫТЫ ОСТАТКИ research 0018: `SAFE-GO-BASELINE.tsv` — 0 ошибок
+ * ЗАКРЫТЫ ОСТАТКИ RS-0018: `SAFE-GO-BASELINE.tsv` — 0 ошибок
    (снимок снижен до нуля); `make safe-go-scan` — PASS. Детекторы
    D-001/D-006/D-014/D-020/D-022 уточнены (warn/контекст/исключения
    с причиной); @latest запинены; D-011/D-018 добавлены.
