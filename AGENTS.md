@@ -296,6 +296,7 @@ tint), `level.go`/`tintlevel.go` (уровни), `env.go` (`LOG_*`),
 
 - Ссылки на документы `doc/ai` — строго с префиксом класса и номером
   (`PLAN-NNNN`, `BUG-NNNN`, `RS-NNNN`, `DEPT-NNNN`, `BL-NNNN`,
-  `QA-NNNN`, `AUDIT-NNNN`, `ADR-NNNN`; `doc/ai/DOC-IDS.tsv`,
+  `LESSON-NNNN`, `QA-NNNN`, `AUDIT-NNNN`, `ADR-NNNN`; `doc/ai/DOC-IDS.tsv`,
   `make doc-ids-check`).
 - Бэклог — `doc/ai/backlog/` (`BL-NNNN`; `make backlog-check`).
+- Уроки — `doc/ai/lessons/` (`LESSON-NNNN`; `make lessons-check`).

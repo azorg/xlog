@@ -18,7 +18,7 @@
                 bugs/README.txt;
     audit/    - модель угроз, поверхность атаки, реестр находок
                 (audit/README.txt, audit/findings/NNNN.*.txt);
-    debt/ — техдолг (DEPT-NNNN, алиас TD-NNN); backlog/ — бэклог (BL-NNNN, намечено до решения, не долг); DOC-IDS.tsv — реестр префиксов ID (PREFIX-NNNN).
+    debt/ — техдолг (DEPT-NNNN, алиас TD-NNN); backlog/ — бэклог (BL-NNNN, намечено до решения, не долг); lessons/ — уроки (LESSON-NNNN, отмеченный факт -> мера); DOC-IDS.tsv — реестр префиксов ID (PREFIX-NNNN).
 
 debt/     - единый реестр техдолга (TECH-DEBT.md, TD-NNN, SPEC-T);
     quality/  - базовые значения метрик (покрытие, бенчмарки, размер),

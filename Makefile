@@ -170,7 +170,7 @@ brief:
 AI_RND ?= $(HOME)/work/ai-rnd
 PLAN_SINCE ?= 4
 
-process-check: change-check plan-check decisions evidence-check debt-check debt-selftest backlog-check doc-ids-check changelog-check qa-check idea-check audit-check secdev-check safe-go-scan
+process-check: change-check plan-check decisions evidence-check debt-check debt-selftest backlog-check lessons-check doc-ids-check changelog-check qa-check idea-check audit-check secdev-check safe-go-scan
 
 safe-go-scan: ## детекторы безопасного Go (research 0018)
 	@python3 scripts/safe-go-scan.py --root . --gate --baseline=doc/ai/quality/SAFE-GO-BASELINE.tsv
@@ -214,6 +214,10 @@ idea-check: ## IDEA↔SPEC: принципы, карта, отпечаток PDF
 
 backlog-check: ## реестр backlog: поля, статусы, сводка, индекс
 	@python3 scripts/backlog_check.py --check --root .
+
+lessons-check: ## реестр уроков doc/ai/lessons: поля, статусы, сводка, индекс
+	@python3 scripts/lessons_check.py --check --root .
+	@python3 scripts/lessons_check.py --self-test
 
 doc-ids-check: ## строгие ID документов doc/ai (PREFIX-NNNN)
 	@python3 scripts/doc_ids.py --check --root . --baseline doc/ai/quality/DOC-IDS.tsv
