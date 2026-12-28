@@ -13,11 +13,11 @@
 
 | ID | Документ | Редакция (ориентир) | Статус в проекте |
 |---|---|---|---|
-| U-01 | ISO 9001 «Системы менеджмента качества. Требования» | 2015 | INFORMATIVE (принципы, §7.5) |
+| U-01 | ISO 9001 «Системы менеджмента качества. Требования» | 2015 | INFORMATIVE (ISO 9001, раздел 7.5) |
 | U-02 | ISO/IEC/IEEE 29148 «Требования к инженерии систем и ПО» | 2018 | APPLIED (качество требований) |
 | U-03 | ГОСТ Р 56939 «Защита информации. Разработка безопасного программного обеспечения. Общие требования» | 2016 | APPLIED (безопасная разработка) |
-| U-04 | NIST SP 800-218 «Secure Software Development Framework (SSDF)» | v1.1 (2022) | APPLIED (8 практик, §4a) |
-| U-05 | OWASP ASVS «Application Security Verification Standard» | 4.0.3 (ориентир) | APPLIED (7 тем, §4a) |
+| U-04 | NIST SP 800-218 «Secure Software Development Framework (SSDF)» | v1.1 (2022) | APPLIED (8 практик, SPEC-J §4a) |
+| U-05 | OWASP ASVS «Application Security Verification Standard» | 4.0.3 (ориентир) | APPLIED (7 тем, SPEC-J §4a) |
 | U-06 | OWASP Top 10 | 2021 (ориентир) | INFORMATIVE |
 | U-07 | CWE Top 25 «Most Dangerous Software Weaknesses» | актуальный | INFORMATIVE (классы ошибок) |
 | U-08 | ISO/IEC 27034 «Инженерия безопасности приложений» | 2011 | INFORMATIVE (модель угроз) |

@@ -23,3 +23,5 @@
 | 0007 | plan-ai-rnd-debt-management | выполнен 2026.12.18 |
 
 | 0008 | plan-ai-rnd-secure-development | выполнен 2026.12.18 |
+
+| PLAN-0010 | [plan-ai-rnd-sync](0010.plan-ai-rnd-sync.md) | выполнен 2026.12.28 |

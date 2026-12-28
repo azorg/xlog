@@ -1,0 +1,10 @@
+doc/ai/audit/0001.threat-model.md	date,status
+doc/ai/audit/0002.attack-surface.md	date,status
+doc/ai/audit/0003.findings-register.md	date
+doc/ai/bugs/0001.env-empty-override.md	date
+doc/ai/debt/0001.debt.md	evidence
+doc/ai/debt/0005.debt.md	evidence
+doc/ai/debt/0006.debt.md	evidence
+doc/ai/debt/0008.debt.md	evidence
+doc/ai/plans/0001.plan-publication.md	date,status
+doc/ai/plans/0002.plan-audit.md	date,status
