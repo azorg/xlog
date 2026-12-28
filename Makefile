@@ -151,7 +151,7 @@ xlogscan: *.go cmd/xlogscan/*.go
 	@echo ">>> build $@"
 	@go build $(LDFLAGS) $(GCFLAGS) -o . $(PRJ)/cmd/xlogscan/
 
-MSG ?= chore(auto): автоматические/механические правки
+MSG ?= chore: Внесены механические правки
 
 commit-local:
 	git add -A
