@@ -1,6 +1,6 @@
 xlog                                    СНИМОК КОНТРАКТОВ (СГЕНЕРИРОВАНО)
-doc/SPEC/SPEC-contracts.snapshot                 Дата: 2026-12-14
-Ревизия: 663bac4  Инструмент: go doc -all
+doc/SPEC/SPEC-contracts.snapshot                 Дата: 2026-12-28
+Ревизия: 432c895  Инструмент: go doc -all
 DO NOT EDIT: обновлять scripts/api-snapshot.sh --write.
 Примечание: doc-текст + AST-снимок полей — doc/SPEC/SPEC-fields.snapshot.
 
@@ -1239,7 +1239,6 @@ func (res ChecksumRes) SourceToString() string
     может быть полезна для визуализации поля Source структуры ChecksumRes.
 
 type Config struct {
-
 	// Заданный исходный уровень журналирования.
 	// Задается или строкой (trace/debug/info/warn/error/crit/fatal/...),
 	// или строкой, содержащей целое десятичное число в нотации `slog.Level`
@@ -1262,7 +1261,7 @@ type Config struct {
 	//  fatal  = slog.Level(16)  - уровень вывода чрезвычайных ошибок с завершением программы
 	//  panic  = slog.Level(18)  - уровень вывода чрезвычайных сообщений перед паникой
 	//  silent = slog.Level(20)  - не выводит ничего
-	Level string "yaml:\"level\" json:\"level\" doc:\"Заданный исходный уровень журналирования. Задается или строкой (trace/debug/info/warn/error/crit/fatal/...), или строкой, содержащей целое десятичное число в нотации `slog.Level` (см. константы типа LevelTrace/LevelInfo/...). Доступ к полю Level структуры Logger позволяет изменять текущий уровень логирования в процессе выполнения программы. Пустая строка интерпретируется как уровень \\\"info\\\". all    = slog.Level(-20) - выводить все сообщения flood  = slog.Level(-12) - чрезвычайно избыточный уровень журналирования trace  = slog.Level(-8)  - уровень трассировки всех вызовов и переходов (syslog) debug  = slog.LevelDebug - уровень вывода отладочных сообщений (опытная эксплуатация) info   = slog.LevelInfo  - уровень вывода только информационных сообщений (эксплуатация) notice = slog.Level(2)   - дополнительный уровень важных уведомлений (syslog) warn   = slog.LevelWarn  - уровень предупреждений error  = slog.LevelError - уровень стандартных ошибок crit   = slog.Level(10)  - уровень критических ошибок alert  = slog.Level(12)  - уровень серьезных ошибок (syslog) emerg  = slog.Level(14)  - уровень аварии (syslog) fatal  = slog.Level(16)  - уровень вывода чрезвычайных ошибок с завершением программы panic  = slog.Level(18)  - уровень вывода чрезвычайных сообщений перед паникой silent = slog.Level(20)  - не выводит ничего\""
+	Level string `yaml:"level" json:"level"`
 
 	// Заданный выходной поток ("stdout", "stderr", "null" или пустая строка).
 	// Пустая строка при пустом File означает "stdout" (поведение
