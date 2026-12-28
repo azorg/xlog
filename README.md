@@ -2226,13 +2226,12 @@ func (res ChecksumRes) SourceToString() string
 ```
 
 <a name="Config"></a>
-## type [Config](<config.go#L6-L193>)
+## type [Config](<config.go#L6-L192>)
 
 Config - структура конфигурации для настройки логгера
 
 ```go
 type Config struct {
-
 	// Заданный исходный уровень журналирования.
 	// Задается или строкой (trace/debug/info/warn/error/crit/fatal/...),
 	// или строкой, содержащей целое десятичное число в нотации `slog.Level`
@@ -2255,7 +2254,7 @@ type Config struct {
 	//  fatal  = slog.Level(16)  - уровень вывода чрезвычайных ошибок с завершением программы
 	//  panic  = slog.Level(18)  - уровень вывода чрезвычайных сообщений перед паникой
 	//  silent = slog.Level(20)  - не выводит ничего
-	Level string "yaml:\"level\" json:\"level\" doc:\"Заданный исходный уровень журналирования. Задается или строкой (trace/debug/info/warn/error/crit/fatal/...), или строкой, содержащей целое десятичное число в нотации `slog.Level` (см. константы типа LevelTrace/LevelInfo/...). Доступ к полю Level структуры Logger позволяет изменять текущий уровень логирования в процессе выполнения программы. Пустая строка интерпретируется как уровень \\\"info\\\". all    = slog.Level(-20) - выводить все сообщения flood  = slog.Level(-12) - чрезвычайно избыточный уровень журналирования trace  = slog.Level(-8)  - уровень трассировки всех вызовов и переходов (syslog) debug  = slog.LevelDebug - уровень вывода отладочных сообщений (опытная эксплуатация) info   = slog.LevelInfo  - уровень вывода только информационных сообщений (эксплуатация) notice = slog.Level(2)   - дополнительный уровень важных уведомлений (syslog) warn   = slog.LevelWarn  - уровень предупреждений error  = slog.LevelError - уровень стандартных ошибок crit   = slog.Level(10)  - уровень критических ошибок alert  = slog.Level(12)  - уровень серьезных ошибок (syslog) emerg  = slog.Level(14)  - уровень аварии (syslog) fatal  = slog.Level(16)  - уровень вывода чрезвычайных ошибок с завершением программы panic  = slog.Level(18)  - уровень вывода чрезвычайных сообщений перед паникой silent = slog.Level(20)  - не выводит ничего\""
+	Level string `yaml:"level" json:"level"`
 
 	// Заданный выходной поток ("stdout", "stderr", "null" или пустая строка).
 	// Пустая строка при пустом File означает "stdout" (поведение
@@ -3981,7 +3980,7 @@ func (mw MultiWriter) Write(data []byte) (n int, err error)
 ```
 
 <a name="RateLimitConfig"></a>
-## type [RateLimitConfig](<config.go#L220-L249>)
+## type [RateLimitConfig](<config.go#L219-L248>)
 
 Настройка ограничителя вывода в журнал большого числа сходных сообщений
 за единицу времени, т.н. Rate Limiter.
@@ -4043,7 +4042,7 @@ type RateLimitConfig struct {
 ```
 
 <a name="RotateConfig"></a>
-## type [RotateConfig](<config.go#L254-L290>)
+## type [RotateConfig](<config.go#L253-L289>)
 
 Параметры ротации файлов журналов (унаследовано от lumberjack).
 См. [https://github.com/natefinch/lumberjack](<https://github.com/natefinch/lumberjack>)
