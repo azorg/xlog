@@ -1,8 +1,7 @@
 #!/bin/sh
 # File: "commit-msg"
 #
-# Проверка сообщения коммита: Conventional Commits 1.0.0 плюс расширения
-# комплекта (release/research/merge). Норма — REGULATION §5.12.1.
+# Проверка формата темы коммита по AGENTS.md.
 # Служебные коммиты (merge, revert, fixup/squash/amend) пропускаются.
 # Обход разово: git commit --no-verify; систематический обход — дефект.
 
@@ -19,17 +18,17 @@ case "$subject" in
     Merge\ *|Revert\ \"*|fixup!*|squash!*|amend!*) exit 0 ;;
 esac
 
-types='feat|fix|docs|style|refactor|perf|test|build|ci|chore|release|research|merge'
-pattern="^($types)(\([a-z0-9._/-]+\))?!?: .+"
+types='core|doc|feat|fix|docs|style|refactor|perf|test|build|ci|chore|release|research|merge'
+pattern="^($types): .+"
 
 if ! printf '%s' "$subject" | grep -Eq "$pattern"; then
     cat >&2 <<EOF
-commit-msg: сообщение не по Conventional Commits (REGULATION §5.12.1)
-  формат:   <тип>(<область>)[!]: <тема>
-  типы:     feat fix docs style refactor perf test build ci chore
+commit-msg: тема не соответствует формату из AGENTS.md
+  формат:   <тип>: <результат>, без области в скобках
+  типы:     core doc feat fix docs style refactor perf test build ci chore
             release research merge
-  тема:     72 символа рекомендуется, предел 120
-  пример:   feat(gates): уровни fast/full/night
+  тема:     отвечает на вопрос «Что сделано?», предел 120 символов
+  пример:   feat: Добавлены уровни проверок fast/full/night
   получено: $subject
   обход разово: git commit --no-verify
 EOF

@@ -151,7 +151,7 @@ xlogscan: *.go cmd/xlogscan/*.go
 	@echo ">>> build $@"
 	@go build $(LDFLAGS) $(GCFLAGS) -o . $(PRJ)/cmd/xlogscan/
 
-MSG ?= chore(auto): автоматические/механические правки
+MSG ?= chore: Внесены механические правки
 
 commit-local:
 	git add -A
@@ -164,13 +164,29 @@ commit: commit-local
 # аудиты, ADR; порядок работ — §5.14b.
 .PHONY: brief
 brief:
-	@bash scripts/brief.sh .
+	@AI_RND="$(abspath $(AI_RND))" bash scripts/brief.sh .
 
 # ai-rnd 0.0.2: процессы и гейты (без комплекта — SKIP)
 AI_RND ?= $(HOME)/work/ai-rnd
 PLAN_SINCE ?= 4
 
-process-check: change-check plan-check decisions evidence-check debt-check debt-selftest backlog-check lessons-check doc-ids-check changelog-check qa-check idea-check audit-check secdev-check safe-go-scan
+.PHONY: ai-docs-check doc-ids-check backlog-check lessons-check template-refs section-refs brief-selftest presentation-check idea-pdf features-pdf
+process-check: change-check plan-check decisions evidence-check debt-check debt-selftest changelog-check qa-check idea-check presentation-check audit-check secdev-check safe-go-scan ai-docs-check doc-ids-check backlog-check lessons-check template-refs section-refs brief-selftest
+
+ai-docs-check:
+	@python3 "$(AI_RND)/tools/ai_docs_check.py" --root .
+
+template-refs:
+	@python3 "$(AI_RND)/tools/check-template-refs.py" --root .
+
+section-refs:
+	@python3 "$(AI_RND)/tools/check-section-refs.py" --root .
+
+brief-selftest:
+	@AI_RND="$(abspath $(AI_RND))" bash scripts/brief.sh --self-test
+
+presentation-check:
+	@python3 scripts/check-presentations.py
 
 safe-go-scan: ## детекторы безопасного Go (research 0018)
 	@python3 scripts/safe-go-scan.py --root . --gate --baseline=doc/ai/quality/SAFE-GO-BASELINE.tsv
@@ -242,13 +258,9 @@ audit-check: ## процесс внешнего аудита и дефектов
 secdev-check: ## требования безопасной разработки (REGULATION §6.9)
 	@python3 scripts/secdev-check.py
 
-idea-pdf: ## IDEA.md -> IDEA.pdf (производный артефакт)
-	@if [ -f IDEA.md ]; then \
-		if [ -f "$(AI_RND)/tools/build_features.py" ]; then \
-			python3 "$(AI_RND)/tools/build_features.py" --profile idea \
-				--src $(CURDIR)/IDEA.md --out $(CURDIR)/IDEA.pdf; \
-		else echo "idea-pdf: FAIL: нет $(AI_RND)/tools/build_features.py"; exit 1; fi; \
-	else echo "idea-pdf: SKIP (no root IDEA.md)"; fi
+# Презентации xlog: версия, исходник и результат относятся к $(CURDIR), не к ai-rnd.
+idea-pdf features-pdf: %-pdf:
+	@python3 "$(AI_RND)/tools/build_features.py" --profile "$*" --root "$(CURDIR)"
 
 trace-coverage: ## доля ID SPEC с тегом // spec: (метрика, не гейт)
 	@python3 scripts/trace-coverage.py
