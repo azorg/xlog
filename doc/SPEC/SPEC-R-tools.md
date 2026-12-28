@@ -44,9 +44,22 @@
 
 ## 4. Документация
 
-README.txt - go doc -all; README.md - ai-rnd/tools/godocmd (маркер DO NOT EDIT).
-Источник - go-doc комментарии; руками не править; исключения - godocmd.conf.
-Свежесть обоих файлов проверяет `make readme-check` (входит в `make check`).
+README.txt — `go doc -all`; README.md — ai-rnd/tools/godocmd.
+Оба генерируются из Go-документации, а не из IDEA или SPEC; руками их
+не правят. Исключения задаёт `godocmd.conf`. Свежесть обоих файлов
+проверяет `make readme-check` (входит в `make check`). Корневой `doc.go`
+при изменении сверяется по смыслу с IDEA §3.3 и SPEC. `make
+presentation-check` проверяет отметку ревью `doc-go-sha256`; она не
+заменяет смысловую сверку.
+
+IDEA и FEATURES: `make idea-pdf features-pdf` вызывает генератор
+ai-rnd с явным корнем xlog. Для сборки нужны Python 3, Pandoc и
+PDF-движок (предпочтительно WeasyPrint); для `make presentation-check`
+нужен `pdftotext`. Версия обоих документов сверяется с `VERSION.txt`.
+
+Для новых процессных целей в `process-check` проверена ревизия ai-rnd
+`9b812e3` (MIT); путь к комплекту задаёт `AI_RND`. Инструменты обязательны
+для полного гейта, но не для сборки библиотеки.
 
 ## 5. Зависимости
 

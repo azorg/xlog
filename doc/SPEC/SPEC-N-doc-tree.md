@@ -7,7 +7,10 @@
 
 ## 1. Принцип
 
-Корень дерева - SPEC.md (источник истины). Остальное - производные документы; документ вне дерева создаётся по решению Автора.
+Корень нормативного дерева — SPEC.md (источник требований). IDEA и
+FEATURES — информативные документы проекта. Пакетные README —
+производные от Go-документации, не от IDEA или SPEC. Документ вне
+дерева создаётся по решению Автора.
 
 ## 2. Узлы
 
@@ -15,6 +18,8 @@
     SPEC.md            нормативное ядро (разделы 1-19)
     IDEA.md/IDEA.pdf   замысел (информативный живой артефакт, корень;
                        PDF производный, make idea-pdf/idea-check)
+    FEATURES.md/FEATURES.pdf  обзор возможностей для версии xlog
+                       (make features-pdf/presentation-check)
     doc/SPEC/SPEC-T-debt.md управление техническим долгом (приложение T)
     doc/SPEC/SPEC-F-security.md безопасность (приложение F)
     doc/SPEC/SPEC-J-external-norms.md внешние нормы, SSDF/ASVS (§4a)
@@ -23,9 +28,10 @@
     doc/CODING-STANDARD.md  стандарт кода
     checklists/         чек-листы (secure-development.md)
     doc/ai/             plans/ bugs/ audit/ debt/ quality/ qa/ index/
-                        STATE.md (долг — debt/TECH-DEBT.md, SPEC-T)
-    templates/          заготовки (protocol, load-report, bug,
-                        external-audit, external-audit-report, debt)
+                        backlog/ lessons/ STATE.md
+                        (долг — debt/TECH-DEBT.md, SPEC-T)
+    templates/          заготовки (protocol, load-report, bug, backlog,
+                        lesson, external-audit, external-audit-report, debt)
     README.md/.txt      пакетная документация (генерируется)
     CHANGELOG.md           дневник Автора (агент не пишет)
     AGENT-LOG.md        журнал AI-сессий
