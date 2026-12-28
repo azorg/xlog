@@ -47,8 +47,9 @@ tint), `level.go`/`tintlevel.go` (уровни), `env.go` (`LOG_*`),
   (`audit/`), соглашения — `doc/ai/README.md`.
 - `README.md` (ai-rnd/tools/godocmd) и `README.txt` (`go doc -all`) —
   **генерируются**, руками не правятся.
-- `OVERVIEW.md`/`OVERVIEW.md`, `XLOG-JSON-FORMAT.md`, `xlog.env` —
-  справочные документы, правятся руками.
+- `IDEA.md` — замысел и границы проекта; `FEATURES.md` — обзор
+  возможностей и сценариев применения.
+- `XLOG-JSON-FORMAT.md`, `xlog.env` — справочные документы, правятся руками.
 
 ## Навигация по репозиторию
 
@@ -244,7 +245,7 @@ tint), `level.go`/`tintlevel.go` (уровни), `env.go` (`LOG_*`),
 - `// File: "имя"` в начале и `// EOF: "имя"` в конце ставятся **ТОЛЬКО
   в исходные тексты** (Go; при необходимости C/C++ по той же схеме).
 - Документы маркеров НЕ имеют и не завершаются `// EOF`: `doc/SPEC/SPEC.md`,
-  `TODO.md`, `README.md`, `OVERVIEW.md`, `CHANGELOG.md`, `AGENT-LOG.md`, `doc/**`,
+  `TODO.md`, `README.md`, `FEATURES.md`, `CHANGELOG.md`, `AGENT-LOG.md`, `doc/**`,
   `*.env`, YAML/JSON, man-страницы, скрипты. Маркер в документе - дефект
   гигиены (правится, а не копируется).
 - Генерируемые исходники (`api_generated.go`) имеют заголовок
